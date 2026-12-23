@@ -3,7 +3,7 @@ import JSON
 
 extension Sweep.Record {
     public static func read<Refused: Swift.Error>(
-        _ bytes: borrowing Span<Byte>,
+        _ bytes: borrowing Swift.Span<Byte>,
         _ each: (Line) throws(Refused) -> Void
     ) throws(Failure<Refused>) {
         var failure: Refused?
