@@ -103,7 +103,7 @@ import Testing
         settings: [
             .init(
                 check: check(.red, "tags"),
-                standing: .init(main: true, tags: false, reporting: true, scanning: nil, described: true, ci: "standard")
+                standing: .init(described: true, ci: "standard")
             )
         ],
         measures: [.init(owner: "stack", name: "alpha", sha: sha, measures: [.init(suite: "A", metric: "compile", value: 1555)])],
@@ -129,7 +129,7 @@ import Testing
         + #","readme":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"README-NOTICE 1","README-GENERATED":0,"README-INTERFACE-STALE":0,"README-NOTICE":1}]"#
         + #","interface":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"41 symbols"}],"coverage":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"3 of 40"}]"#
         + #","conformances":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"empty","detail":"no public value type"}]"#
-        + #","settings":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"tags","main":true,"tags":false,"reporting":true,"scanning":null,"described":true,"ci":"standard"}]"#
+        + #","settings":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"tags","described":true,"ci":"standard"}]"#
         + #","measures":[{"owner":"stack","name":"alpha","sha":"000000000000000000000000000000000000000a","measures":[{"suite":"A","metric":"compile","value":1555}]}]"#
         + #","expectations":[{"name":"alpha","owner":"stack","commit":"000000000000000000000000000000000000000a","file":"Tests/A.swift","line":12,"kind":"expectation","test":"adds","named":false}]}"#
 
@@ -162,9 +162,21 @@ import Testing
         #expect(try Self.read(Self.text) == lines)
     }
 
+    @Test func `a settings line that still holds the four old fields is read`() throws {
+        let line: JSON = .object([
+            ("name", .string("alpha")), ("owner", .string("stack")), ("sha", .string(Self.sha.description)), ("state", .string("red")),
+            ("detail", .string("tags")), ("main", .bool(true)), ("tags", .bool(false)), ("reporting", .bool(true)), ("scanning", .null),
+            ("described", .bool(true)), ("ci", .string("standard")),
+        ])
+        #expect(try Sweep.Settings(json: line) == Self.record.settings[0])
+        let old = Self.text.split(separator: #""detail":"tags","#, omittingEmptySubsequences: false).joined(separator: #""detail":"tags","main":true,"tags":false,"reporting":true,"scanning":null,"#)
+        #expect(old != Self.text)
+        #expect(try Self.read(old) == Self.read(Self.text))
+    }
+
     @Test(arguments: [
         "source_status", "unmeasured_tools", "cause", "verdict", "small bytes", "switches", "task local", "sources", "README-NOTICE", "entries", "lines",
-        "reporting", "metric", "commit", "conformances", "key",
+        "described", "metric", "commit", "conformances", "key",
     ])
     func `a document that lacks a key is refused with the key's name`(_ key: String) throws {
         let renamed = Self.text.split(separator: "\"\(key)\":", maxSplits: .max, omittingEmptySubsequences: false).joined(separator: "\"other\":")
