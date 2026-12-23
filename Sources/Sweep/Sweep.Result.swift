@@ -19,9 +19,19 @@ extension Sweep {
         public var part: String
         public var platform: String? = nil
         public var tests: Cardinal? = nil
+        public var passed: Cardinal? = nil
+        public var untested: String? = nil
         @Named("test_seconds") public var testing: Cardinal? = nil
         public var seconds: Cardinal? = nil
     }
 }
 
 extension Sweep.Result: JSON.Coded {}
+
+extension Sweep.Result {
+    public var proves: Bool {
+        guard state == .green else { return true }
+        if let tests, let passed, tests > 0 { return passed == tests }
+        return untested?.isEmpty == false
+    }
+}
