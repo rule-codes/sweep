@@ -23,6 +23,7 @@ extension Sweep {
         public var untested: String? = nil
         @Named("test_seconds") public var testing: Cardinal? = nil
         public var seconds: Cardinal? = nil
+        public var measurement: Measurement? = nil
     }
 }
 

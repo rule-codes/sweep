@@ -18,12 +18,13 @@ extension Sweep {
         public var over: Cardinal? = nil
         @Named("to count") public var remaining: Cardinal? = nil
         public var failed: Cardinal? = nil
+        public var measurement: Measurement? = nil
         public var lines: [Line]
     }
 }
 
 extension Sweep.Allocations {
-    public var check: Sweep.Check { .init(name: name, owner: owner, sha: sha, state: state, detail: detail) }
+    public var check: Sweep.Check { .init(name: name, owner: owner, sha: sha, state: state, detail: detail, measurement: measurement) }
 }
 
 extension Sweep.Allocations: JSON.Coded {}

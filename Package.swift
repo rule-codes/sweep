@@ -21,6 +21,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/git", branch: "main", traits: ["JSON"]),
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
         .package(url: "https://github.com/rule-codes/map", branch: "main"),
+        .package(url: "https://github.com/rule-codes/nist-fips-180-4", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
@@ -35,6 +36,7 @@ let package = Package(
                 .product(name: "JSON", package: "json"),
                 .product(name: "JSON Macros", package: "json"),
                 .product(name: "Map", package: "map"),
+                .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4"),
                 .product(name: "Product Macro", package: "product"),
             ]
         ),
