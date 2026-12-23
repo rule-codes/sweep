@@ -1,0 +1,27 @@
+public import Cardinal
+import Coder_Macros
+public import Git
+import Git_JSON
+public import JSON
+import JSON_Macros
+import Product_Macro
+
+extension Sweep {
+    // UNFROZEN: the result of one repository; gains a field for each new fact of its run
+    @Coded
+    @Memberwise
+    public struct Result: Hashable, Sendable {
+        public var name: String
+        public var owner: String
+        public var sha: Git.Object.ID? = nil
+        public var state: State
+        public var detail: String
+        public var part: String
+        public var platform: String? = nil
+        public var tests: Cardinal? = nil
+        @Named("test_seconds") public var testing: Cardinal? = nil
+        public var seconds: Cardinal? = nil
+    }
+}
+
+extension Sweep.Result: JSON.Coded {}

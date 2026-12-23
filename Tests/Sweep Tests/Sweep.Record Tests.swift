@@ -1,0 +1,184 @@
+import Byte
+import Cardinal
+import Git
+import JSON
+import Sweep
+import Testing
+
+@Suite struct `Sweep.Record Tests` {
+    static let sha = Git.Object.ID(rawValue: "000000000000000000000000000000000000000a")!
+
+    static func check(_ state: Sweep.State, _ detail: String) -> Sweep.Check {
+        .init(name: "alpha", owner: "stack", sha: sha, state: state, detail: detail)
+    }
+
+    static let record = Sweep.Record(
+        header: .init(
+            platform: "linux",
+            run: "https://invented.example/runs/7",
+            started: "2026-01-02T03:00:00Z",
+            finished: "2026-01-02T04:05:06Z",
+            partial: false,
+            scope: "whole",
+            tested: ["stack/alpha"],
+            rule: "abc",
+            swift: "Swift version 6.4",
+            image: "swift:6.4",
+            jobs: [.init(name: "Part (linux-1)", queued: "2026-01-02T03:00:00Z", started: nil, completed: nil, conclusion: nil, runner: nil, part: "linux-1")],
+            counts: ["green": 1],
+            heads: ["stack/alpha": sha.description],
+            parts: [.init(id: "linux-1", tested: 1, members: 2, files: 30, build: 100, rounds: 1, test: 20)]
+        ),
+        results: [.init(name: "alpha", owner: "stack", sha: sha, state: .green, detail: "its tests pass", part: "linux-1", platform: "linux", tests: 4, testing: 1)],
+        lint: [
+            .read(
+                .init(
+                    name: "alpha",
+                    owner: "stack",
+                    sha: sha,
+                    measured: true,
+                    source: 0,
+                    findings: ["swiftlint": 1],
+                    notes: ["swiftlint": 0],
+                    rules: [.init(tool: "swiftlint", rule: "todo", severity: "warning", findings: 1)],
+                    tools: [],
+                    unmeasured: 0,
+                    reason: "",
+                    package: 0,
+                    first: "",
+                    seconds: 9,
+                    sites: [.init(tool: "swiftlint", rule: "todo", severity: "warning", file: Git.Path(rawValue: "Sources/A.swift")!, line: 3, column: 5, message: "m")]
+                )
+            ),
+            .left(.init(name: "beta", owner: "stack", sha: sha, detail: "not fetched")),
+        ],
+        allocations: [
+            .init(
+                name: "alpha",
+                owner: "stack",
+                sha: sha,
+                state: .red,
+                detail: "1 over",
+                over: 1,
+                remaining: 1,
+                failed: 0,
+                lines: [
+                    .count(.init(target: "A", call: "A.f()", count: 2, expected: 1, verdict: "over", written: "by hand", commit: sha)),
+                    .uncounted(.init(target: "A", declaration: "A.g()", reason: "generic", cause: "count by hand")),
+                    .growth(.init(target: "A", call: "A.h()", size: 1024, small: 1, large: 2, light: 8, heavy: 16)),
+                    .unmeasured(.init(target: "A", call: "A.i()", reason: "no sample value")),
+                ]
+            )
+        ],
+        validate: [check(.green, "")],
+        hops: [
+            .init(check: check(.green, "3 of 9"), key: "k", counts: .init(functions: 9, switches: 3, spawns: 1, unknown: 2, neither: 3)),
+            .init(check: check(.notrun, "not built"), key: ""),
+        ],
+        hidden: [
+            .init(
+                check: check(.green, "4 of 9"),
+                key: "k",
+                counts: .init(
+                    functions: 9,
+                    hidden: 4,
+                    unknown: 1,
+                    clean: 4,
+                    local: 1,
+                    global: 2,
+                    clock: 1,
+                    random: 0,
+                    environment: 0,
+                    files: 0,
+                    network: 0,
+                    processes: 0
+                ),
+                entries: [.init(function: "A.now()", sources: ["clock"], lines: ["Sources/A.swift:4"])]
+            )
+        ],
+        readme: [.init(check: check(.red, "README-NOTICE 1"), findings: .init(generated: 0, stale: 0, notice: 1))],
+        interface: [check(.green, "41 symbols")],
+        coverage: [check(.red, "3 of 40")],
+        conformances: [check(.empty, "no public value type")],
+        settings: [
+            .init(
+                check: check(.red, "tags"),
+                standing: .init(main: true, tags: false, reporting: true, scanning: nil, described: true, ci: "standard")
+            )
+        ],
+        measures: [.init(owner: "stack", name: "alpha", sha: sha, measures: [.init(suite: "A", metric: "compile", value: 1555)])],
+        expectations: [.init(name: "alpha", owner: "stack", commit: sha, file: Git.Path(rawValue: "Tests/A.swift")!, line: 12, kind: "expectation", test: "adds", named: false)]
+    )
+
+    static let text =
+        #"{"platform":"linux","run":"https://invented.example/runs/7","started":"2026-01-02T03:00:00Z","finished":"2026-01-02T04:05:06Z","partial":false,"scope":"whole","tested":["stack/alpha"],"rule":"abc","swift":"Swift version 6.4","image":"swift:6.4""#
+        + #","jobs":[{"name":"Part (linux-1)","queued":"2026-01-02T03:00:00Z","started":null,"completed":null,"conclusion":null,"runner":null,"part":"linux-1"}],"counts":{"green":1},"heads":{"stack/alpha":"000000000000000000000000000000000000000a"}"#
+        + #","parts":[{"id":"linux-1","tested":1,"members":2,"files":30,"build_seconds":100,"rounds":1,"test_seconds":20,"seconds":null,"queued":null,"started":null,"completed":null,"conclusion":null}]"#
+        + #","results":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"its tests pass","part":"linux-1","platform":"linux","tests":4,"test_seconds":1,"seconds":null}]"#
+        + #","lint":{"repositories":2,"measured":1,"findings":1,"package_failed":1,"results":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","measured":true,"source_status":0,"findings":{"swiftlint":1},"notes":{"swiftlint":0}"#
+        + #","rules":[{"tool":"swiftlint","rule":"todo","severity":"warning","findings":1}],"unmeasured_tools":[],"unmeasured":0,"first_unmeasured":"","package_status":0,"package_first":"","seconds":9"#
+        + #","sites":[{"tool":"swiftlint","rule":"todo","severity":"warning","file":"Sources/A.swift","line":3,"column":5,"message":"m"}]},{"name":"beta","owner":"stack","sha":"000000000000000000000000000000000000000a","measured":false,"detail":"not fetched"}]}"#
+        + #","allocations":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 over","over":1,"to count":1,"failed":0"#
+        + #","lines":[{"target":"A","call":"A.f()","count":2,"expected":1,"verdict":"over","written":"by hand","commit":"000000000000000000000000000000000000000a"},{"target":"A","declaration":"A.g()","reason":"generic","cause":"count by hand"}"#
+        + #",{"target":"A","growth":"A.h()","size":1024,"small":1,"large":2,"small bytes":8,"large bytes":16},{"target":"A","unmeasured":"A.i()","reason":"no sample value"}]}]"#
+        + #","validate":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":""}]"#
+        + #","hops":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"3 of 9","key":"k","functions":9,"switches":3,"spawns":1,"unknown":2,"neither":3}"#
+        + #",{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"notrun","detail":"not built","key":""}]"#
+        + #","hidden":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"4 of 9","key":"k","functions":9,"hidden":4,"unknown":1,"clean":4"#
+        + #","task local":1,"global":2,"clock":1,"random":0,"environment":0,"files":0,"network":0,"processes":0,"entries":[{"function":"A.now()","sources":["clock"],"lines":["Sources/A.swift:4"]}]}]"#
+        + #","readme":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"README-NOTICE 1","README-GENERATED":0,"README-INTERFACE-STALE":0,"README-NOTICE":1}]"#
+        + #","interface":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"41 symbols"}],"coverage":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"3 of 40"}]"#
+        + #","conformances":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"empty","detail":"no public value type"}]"#
+        + #","settings":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"tags","main":true,"tags":false,"reporting":true,"scanning":null,"described":true,"ci":"standard"}]"#
+        + #","measures":[{"owner":"stack","name":"alpha","sha":"000000000000000000000000000000000000000a","measures":[{"suite":"A","metric":"compile","value":1555}]}]"#
+        + #","expectations":[{"name":"alpha","owner":"stack","commit":"000000000000000000000000000000000000000a","file":"Tests/A.swift","line":12,"kind":"expectation","test":"adds","named":false}]}"#
+
+    static func read(_ text: String) throws(JSON.Error) -> [Sweep.Record.Line] {
+        var lines: [Sweep.Record.Line] = []
+        let bytes = text.utf8.map { Byte($0) }
+        do throws(Sweep.Record.Failure<Never>) {
+            try Sweep.Record.read(bytes.span) { (line: Sweep.Record.Line) throws(Never) in lines.append(line) }
+        } catch {
+            guard case .document(let failure) = error else { return lines }
+            throw failure
+        }
+        return lines
+    }
+
+    @Test func `the record is written with these keys, so a renamed key fails here`() {
+        #expect(Self.record.json.serialize() == Self.text)
+    }
+
+    @Test func `what is written is read, line by line`() throws {
+        let record = Self.record
+        #expect(try Sweep.Header(jsonString: Self.text) == record.header)
+        var lines = record.results.map(Sweep.Record.Line.result) + record.lint.map(Sweep.Record.Line.lint)
+        lines += record.allocations.map(Sweep.Record.Line.allocations) + record.validate.map { .check(.validate, $0) }
+        lines += record.hops.map(Sweep.Record.Line.hops) + record.hidden.map(Sweep.Record.Line.hidden)
+        lines += record.readme.map { .check(.readme, $0.check) } + record.interface.map { .check(.interface, $0) }
+        lines += record.coverage.map { .check(.coverage, $0) } + record.conformances.map { .check(.conformances, $0) }
+        lines += record.settings.map { .check(.settings, $0.check) } + record.measures.map(Sweep.Record.Line.measures)
+        lines += record.expectations.map(Sweep.Record.Line.loosening)
+        #expect(try Self.read(Self.text) == lines)
+    }
+
+    @Test(arguments: [
+        "source_status", "unmeasured_tools", "cause", "verdict", "small bytes", "switches", "task local", "sources", "README-NOTICE", "entries", "lines",
+        "reporting", "metric", "commit", "conformances", "key",
+    ])
+    func `a document that lacks a key is refused with the key's name`(_ key: String) throws {
+        let renamed = Self.text.split(separator: "\"\(key)\":", maxSplits: .max, omittingEmptySubsequences: false).joined(separator: "\"other\":")
+        let error = try #require(throws: JSON.Error.self) { try Self.read(renamed) }
+        #expect(error.cause == .missingKey(key))
+    }
+
+    @Test func `a header that lacks a key is refused with the key's name`() throws {
+        let error = try #require(throws: JSON.Error.self) { try Sweep.Header(jsonString: Self.text.replacing("\"scope\":", with: "\"other\":")) }
+        #expect(error.cause == .missingKey("scope"))
+    }
+
+    @Test func `a state the type does not name is refused, and a key it does not name is passed over`() throws {
+        #expect(throws: JSON.Error.self) { try Self.read(Self.text.replacing("\"notrun\"", with: "\"amber\"")) }
+        #expect(try Self.read(Self.text.replacing("\"validate\":", with: "\"new\":[1],\"validate\":")).count == Self.read(Self.text).count)
+    }
+}
