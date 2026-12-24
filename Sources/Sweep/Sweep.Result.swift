@@ -24,6 +24,9 @@ extension Sweep {
         @Named("test_seconds") public var testing: Cardinal? = nil
         public var seconds: Cardinal? = nil
         public var measurement: Measurement? = nil
+        public var origin: Origin? = nil
+        public var attempts: [Attempt]? = nil
+        public var unstable: [String]? = nil
     }
 }
 
@@ -32,6 +35,7 @@ extension Sweep.Result: JSON.Coded {}
 extension Sweep.Result {
     public var proves: Bool {
         guard state == .green else { return true }
+        guard unstable?.isEmpty != false else { return false }
         if let tests, let passed, tests > 0 { return passed == tests }
         return untested?.isEmpty == false
     }

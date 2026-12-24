@@ -2,7 +2,7 @@ internal import Byte
 import Coder_Macros
 public import JSON
 import JSON_Macros
-internal import NIST_FIPS_180_4
+internal import NIST_FIPS_180
 
 extension Sweep {
     @Coded
@@ -57,6 +57,6 @@ extension Sweep.Measurement {
 
     private static func digest(_ parts: [String]) -> String {
         let text = parts.map { "\($0.utf8.count):\($0)" }.joined()
-        return NIST.FIPS.`180-4`.SHA256.digest(text.utf8.map(Byte.init(_:))).hex
+        return NIST.FIPS.`180`.SHA256.digest(text.utf8.map(Byte.init(_:))).hex
     }
 }

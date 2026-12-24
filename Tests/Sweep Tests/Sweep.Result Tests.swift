@@ -22,4 +22,31 @@ import Testing
         result.state = .notrun
         #expect(result.proves)
     }
+
+    @Test func `a reused result names the run and the date it came from, and one that was measured names none`() throws {
+        #expect(try Self.green().origin == nil)
+        let reused = try Self.green(#","origin":{"run":"run/1","at":"2026-12-24T10:00:00Z"}"#)
+        #expect(reused.origin == .init(run: "run/1", at: "2026-12-24T10:00:00Z"))
+        #expect(try Sweep.Result(json: reused.json) == reused)
+    }
+
+    @Test func `a green with an unstable test proves nothing`() throws {
+        #expect(try !Self.green(#","tests":4,"passed":4,"unstable":["A/b()"]"#).proves)
+        #expect(try Self.green(#","tests":4,"passed":4,"unstable":[]"#).proves)
+    }
+
+    @Test func `a result keeps each attempt with its kind, in order`() throws {
+        var result = try Self.green(#","tests":4,"passed":4"#)
+        result.attempts = [.init(kind: .failed, detail: "b", tests: ["A/b()"]), .init(kind: .passed, detail: "", seconds: 3)]
+        #expect(try Sweep.Result(json: JSON.parse(result.json.serialize())) == result)
+    }
+
+    @Test func `a result written before attempts were kept has none`() throws {
+        #expect(try Self.green().attempts == nil)
+        #expect(try Self.green().unstable == nil)
+    }
+
+    @Test func `only the machine and the network are outside the package`() {
+        #expect(Sweep.Attempt.Kind.allCases.filter(\.isOutside) == [.machine, .network])
+    }
 }
