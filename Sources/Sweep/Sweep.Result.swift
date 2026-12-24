@@ -24,6 +24,7 @@ extension Sweep {
         @Named("test_seconds") public var testing: Cardinal? = nil
         public var seconds: Cardinal? = nil
         public var measurement: Measurement? = nil
+        public var origin: Origin? = nil
     }
 }
 

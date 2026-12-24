@@ -22,4 +22,11 @@ import Testing
         result.state = .notrun
         #expect(result.proves)
     }
+
+    @Test func `a reused result names the run and the date it came from, and one that was measured names none`() throws {
+        #expect(try Self.green().origin == nil)
+        let reused = try Self.green(#","origin":{"run":"run/1","at":"2026-12-24T10:00:00Z"}"#)
+        #expect(reused.origin == .init(run: "run/1", at: "2026-12-24T10:00:00Z"))
+        #expect(try Sweep.Result(json: reused.json) == reused)
+    }
 }
