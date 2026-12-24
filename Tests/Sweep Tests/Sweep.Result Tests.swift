@@ -46,6 +46,15 @@ import Testing
         #expect(try Self.green().unstable == nil)
     }
 
+    @Test func `a result names each test that did not pass, and one that does not say so names none`() throws {
+        #expect(try Self.green().unpassed == nil)
+        var result = try Self.green()
+        result.unpassed = [.init(test: "A.B/c", outcome: .failed, reason: "1 is not 2"), .init(test: "A.B/d", outcome: .skipped)]
+        #expect(try Sweep.Result(json: JSON.parse(result.json.serialize())) == result)
+        result.unpassed = []
+        #expect(try Sweep.Result(json: JSON.parse(result.json.serialize())).unpassed == [])
+    }
+
     @Test func `only the machine and the network are outside the package`() {
         #expect(Sweep.Attempt.Kind.allCases.filter(\.isOutside) == [.machine, .network])
     }

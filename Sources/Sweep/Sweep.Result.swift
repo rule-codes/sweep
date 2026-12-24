@@ -27,6 +27,7 @@ extension Sweep {
         public var origin: Origin? = nil
         public var attempts: [Attempt]? = nil
         public var unstable: [String]? = nil
+        public var unpassed: [Unpassed]? = nil
     }
 }
 
