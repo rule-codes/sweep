@@ -3,11 +3,9 @@ import Coder_Macros
 public import JSON
 import JSON_Macros
 internal import NIST_FIPS_180_4
-import Product_Macro
 
 extension Sweep {
     @Coded
-    @Memberwise
     public struct Measurement: Hashable, Sendable {
         public private(set) var key: String
         public private(set) var content: String
@@ -16,6 +14,16 @@ extension Sweep {
         public private(set) var compiler: String
         public private(set) var machine: String
         public private(set) var check: String
+
+        public init(key: String, content: String, beneath: String, outside: String, compiler: String, machine: String, check: String) {
+            self.key = key
+            self.content = content
+            self.beneath = beneath
+            self.outside = outside
+            self.compiler = compiler
+            self.machine = machine
+            self.check = check
+        }
     }
 }
 
