@@ -49,7 +49,9 @@ import Testing
     @Test func `a result names each test that did not pass, and one that does not say so names none`() throws {
         #expect(try Self.green().unpassed == nil)
         var result = try Self.green()
-        result.unpassed = [.init(test: "A.B/c", outcome: .failed, reason: "1 is not 2"), .init(test: "A.B/d", outcome: .skipped)]
+        result.unpassed = [
+            .init(test: "A.B/c", outcome: .failed, reason: "1 is not 2"), .init(test: "A.B/d", outcome: .skipped), .init(test: "A.B/e", outcome: .unmeasured),
+        ]
         #expect(try Sweep.Result(json: JSON.parse(result.json.serialize())) == result)
         result.unpassed = []
         #expect(try Sweep.Result(json: JSON.parse(result.json.serialize())).unpassed == [])

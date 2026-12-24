@@ -4,6 +4,7 @@ extension Sweep.Unpassed {
     public enum Outcome: String, CaseIterable, Hashable, Sendable {
         case failed
         case skipped
+        case unmeasured
     }
 }
 
