@@ -27,4 +27,13 @@ import Testing
     @Test func `a package the graph does not hold is no subject`() {
         #expect(Sweep.Subject("missing", in: Self.packages) == nil)
     }
+
+    @Test func `a repository written with capitals is a dependency under its own name`() {
+        let manifests = Sweep.Manifests(root: [#".package(url: "https://github.com/Stack/Open-Kit", branch: "main")"#], tests: nil)
+        let node = Sweep.Node(name: "app", content: "a", manifests: manifests, organizations: Self.organizations)
+            .among(["app", "Open-Kit"], organizations: Self.organizations)
+
+        #expect(node.dependencies == ["Open-Kit"])
+        #expect(node.outside == [])
+    }
 }

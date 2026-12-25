@@ -19,7 +19,7 @@ extension Sweep.Node {
                 let parts = repository.split(separator: "/")
                 if parts.count == 2, owners.contains(String(parts[0])) { names.insert(String(parts[1])) }
             }
-            names.remove(name)
+            names.remove(name.lowercased())
             return names.sorted()
         }
         self.init(
@@ -32,13 +32,14 @@ extension Sweep.Node {
 
     public func among(_ names: Set<String>, organizations: [String]) -> Self {
         let owners = Set(organizations.map { $0.lowercased() })
+        let spelled = Dictionary(names.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, second in min(first, second) })
         return .init(
             content: content,
-            dependencies: dependencies.filter(names.contains),
-            nested: nested.filter(names.contains),
+            dependencies: dependencies.compactMap { spelled[$0.lowercased()] }.sorted(),
+            nested: nested.compactMap { spelled[$0.lowercased()] }.sorted(),
             outside: outside.filter { repository in
                 let parts = repository.split(separator: "/").map(String.init)
-                return !(parts.count == 2 && owners.contains(parts[0]) && names.contains(parts[1]))
+                return !(parts.count == 2 && owners.contains(parts[0]) && spelled[parts[1]] != nil)
             }
         )
     }
