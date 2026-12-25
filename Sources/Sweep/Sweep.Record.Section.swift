@@ -11,6 +11,7 @@ extension Sweep.Record {
         case interface
         case coverage
         case conformances
+        case laws
         case settings
         case measures
         case expectations

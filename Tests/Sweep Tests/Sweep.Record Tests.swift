@@ -100,6 +100,7 @@ import Testing
         interface: [check(.green, "41 symbols")],
         coverage: [check(.red, "3 of 40")],
         conformances: [check(.empty, "no public value type")],
+        laws: [check(.red, "1 of 2 protocols have no law function")],
         settings: [
             .init(
                 check: check(.red, "tags"),
@@ -129,6 +130,7 @@ import Testing
         + #","readme":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"README-NOTICE 1","README-GENERATED":0,"README-INTERFACE-STALE":0,"README-NOTICE":1}]"#
         + #","interface":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"41 symbols"}],"coverage":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"3 of 40"}]"#
         + #","conformances":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"empty","detail":"no public value type"}]"#
+        + #","laws":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 of 2 protocols have no law function"}]"#
         + #","settings":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"tags","described":true,"ci":"standard"}]"#
         + #","measures":[{"owner":"stack","name":"alpha","sha":"000000000000000000000000000000000000000a","measures":[{"suite":"A","metric":"compile","value":1555}]}]"#
         + #","expectations":[{"name":"alpha","owner":"stack","commit":"000000000000000000000000000000000000000a","file":"Tests/A.swift","line":12,"kind":"expectation","test":"adds","named":false}]}"#
@@ -157,6 +159,7 @@ import Testing
         lines += record.hops.map(Sweep.Record.Line.hops) + record.hidden.map(Sweep.Record.Line.hidden)
         lines += record.readme.map { .check(.readme, $0.check) } + record.interface.map { .check(.interface, $0) }
         lines += record.coverage.map { .check(.coverage, $0) } + record.conformances.map { .check(.conformances, $0) }
+        lines += record.laws.map { .check(.laws, $0) }
         lines += record.settings.map { .check(.settings, $0.check) } + record.measures.map(Sweep.Record.Line.measures)
         lines += record.expectations.map(Sweep.Record.Line.loosening)
         #expect(try Self.read(Self.text) == lines)
@@ -182,6 +185,12 @@ import Testing
         let renamed = Self.text.split(separator: "\"\(key)\":", maxSplits: .max, omittingEmptySubsequences: false).joined(separator: "\"other\":")
         let error = try #require(throws: JSON.Error.self) { try Self.read(renamed) }
         #expect(error.cause == .missingKey(key))
+    }
+
+    @Test func `a record written before the laws were measured is read, without a line of them`() throws {
+        let before = Self.text.replacing("\"laws\":", with: "\"other\":")
+        #expect(before != Self.text)
+        #expect(try Self.read(before) == Self.read(Self.text).filter { $0 != .check(.laws, Self.record.laws[0]) })
     }
 
     @Test func `a header that lacks a key is refused with the key's name`() throws {
