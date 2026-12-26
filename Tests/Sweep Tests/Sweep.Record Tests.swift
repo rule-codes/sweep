@@ -64,7 +64,7 @@ import Testing
                 failed: 0,
                 lines: [
                     .count(.init(target: "A", call: "A.f()", count: 2, expected: 1, verdict: "over", written: "by hand", commit: sha)),
-                    .uncounted(.init(target: "A", declaration: "A.g()", reason: "generic", cause: "count by hand")),
+                    .uncounted(.init(target: "A", declaration: "A.g()", reason: "generic", cause: "count by hand", recorded: "needs a device")),
                     .growth(.init(target: "A", call: "A.h()", size: 1024, small: 1, large: 2, light: 8, heavy: 16)),
                     .unmeasured(.init(target: "A", call: "A.i()", reason: "no sample value")),
                 ]
@@ -120,7 +120,7 @@ import Testing
         + #","rules":[{"tool":"swiftlint","rule":"todo","severity":"warning","findings":1}],"unmeasured_tools":[],"unmeasured":0,"first_unmeasured":"","package_status":0,"package_first":"","seconds":9"#
         + #","sites":[{"tool":"swiftlint","rule":"todo","severity":"warning","file":"Sources/A.swift","line":3,"column":5,"message":"m"}]},{"name":"beta","owner":"stack","sha":"000000000000000000000000000000000000000a","measured":false,"detail":"not fetched"}]}"#
         + #","allocations":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 over","over":1,"to count":1,"failed":0"#
-        + #","lines":[{"target":"A","call":"A.f()","count":2,"expected":1,"verdict":"over","written":"by hand","commit":"000000000000000000000000000000000000000a"},{"target":"A","declaration":"A.g()","reason":"generic","cause":"count by hand"}"#
+        + #","lines":[{"target":"A","call":"A.f()","count":2,"expected":1,"verdict":"over","written":"by hand","commit":"000000000000000000000000000000000000000a"},{"target":"A","declaration":"A.g()","reason":"generic","cause":"count by hand","recorded":"needs a device"}"#
         + #",{"target":"A","growth":"A.h()","size":1024,"small":1,"large":2,"small bytes":8,"large bytes":16},{"target":"A","unmeasured":"A.i()","reason":"no sample value"}]}]"#
         + #","validate":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":""}]"#
         + #","hops":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"3 of 9","key":"k","functions":9,"switches":3,"spawns":1,"unknown":2,"neither":3}"#
