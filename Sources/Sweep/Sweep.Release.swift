@@ -1,23 +1,52 @@
 internal import Byte
 internal import NIST_FIPS_180
 import Product_Macro
+public import Version
 
 extension Sweep {
     @Memberwise
     public struct Release: Hashable, Sendable {
-        public var version: String
         public var organization: String
+        public var versions: Versions
     }
 }
 
 extension Sweep.Release {
-    public static var measured: Self { .init(version: "0.1.0", organization: "rule-codes") }
-
-    public var requirement: String {
-        version.hasPrefix("0.") ? ".upToNextMinor(from: \"\(version)\")" : "from: \"\(version)\""
+    public static var measured: Self {
+        .init(organization: "rule-codes", versions: .equal(.init(major: 0, minor: 1, patch: 0)))
     }
 
-    public func manifest(_ text: String) -> String {
+    public init(
+        organization: String,
+        releasing: [String: Version.Semantic],
+        released: [String: Version.Semantic]
+    ) {
+        var versions: [String: Version.Semantic] = [:]
+        for (name, version) in released { versions[name.lowercased()] = version }
+        for (name, version) in releasing { versions[name.lowercased()] = version }
+        self.init(organization: organization, versions: .each(versions))
+    }
+
+    public func version(of name: String) throws(Error) -> Version.Semantic {
+        switch versions {
+        case .equal(let version):
+            return version
+
+        case .each(let versions):
+            guard let version = versions[name.lowercased()] else { throw .missing("\(organization)/\(name)") }
+            return version
+        }
+    }
+
+    public static func requirement(_ version: Version.Semantic) -> String {
+        version.phase == .initial ? ".upToNextMinor(from: \"\(version)\")" : "from: \"\(version)\""
+    }
+
+    public static func breaks(_ earlier: Version.Semantic, in later: Version.Semantic) -> Bool {
+        later.major != earlier.major || (earlier.phase == .initial && later.minor != earlier.minor)
+    }
+
+    public func manifest(_ text: String) throws(Error) -> String {
         let bytes = Array(text.utf8)
         let call = Array(".package(".utf8)
         var output: [UInt8] = []
@@ -30,15 +59,16 @@ extension Sweep.Release {
                 continue
             }
             let end = Self.end(ofCallAt: index + call.count, in: bytes)
-            output += dependency(Array(bytes[index..<end]))
+            output += try dependency(Array(bytes[index..<end]))
             index = end
         }
         return String(decoding: output, as: UTF8.self)
     }
 
-    private func dependency(_ call: [UInt8]) -> [UInt8] {
+    private func dependency(_ call: [UInt8]) throws(Error) -> [UInt8] {
         let owner = "\(organization.lowercased())/"
-        guard Sweep.Manifests.repositories(namedIn: String(decoding: call, as: UTF8.self)).contains(where: { $0.hasPrefix(owner) }) else { return call }
+        let named = Sweep.Manifests.repositories(namedIn: String(decoding: call, as: UTF8.self))
+        guard let repository = named.lazy.filter({ $0.hasPrefix(owner) }).min() else { return call }
         let label = Array("branch:".utf8)
         var index = 0
         while index < call.count {
@@ -56,6 +86,7 @@ extension Sweep.Release {
             }
             guard value < call.count, call[value] == UInt8(ascii: "\"") else { return call }
             let end = Self.end(ofStringAt: value + 1, in: call)
+            let requirement = Self.requirement(try version(of: String(repository.dropFirst(owner.count))))
             return Array(call[..<index]) + Array(requirement.utf8) + Array(call[end...])
         }
         return call
@@ -104,10 +135,10 @@ extension Sweep.Release {
 }
 
 extension Sweep.Release {
-    public func content(tree: String, manifests: [(name: String, text: String)]) -> String {
+    public func content(tree: String, manifests: [(name: String, text: String)]) throws(Error) -> String {
         var written = ""
         for (name, text) in manifests {
-            let released = manifest(text)
+            let released = try manifest(text)
             if released != text { written += "\(name)\n\(released)\n" }
         }
         guard !written.isEmpty else { return tree }
