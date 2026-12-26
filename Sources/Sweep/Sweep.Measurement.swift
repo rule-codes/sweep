@@ -51,6 +51,17 @@ extension Sweep.Measurement {
         )
     }
 
+    public init(of subject: Sweep.Subject, resolved: [String: String], compiler: String, machine: String, check: String) {
+        self.init(
+            content: subject.content,
+            beneath: subject.beneath,
+            outside: resolved,
+            compiler: compiler,
+            machine: machine,
+            check: check
+        )
+    }
+
     private static func pairs(_ values: [String: String]) -> [(name: String, value: String)] {
         values.map { (name: $0.key, value: $0.value) }.sorted { $0.name.utf8.lexicographicallyPrecedes($1.name.utf8) }
     }

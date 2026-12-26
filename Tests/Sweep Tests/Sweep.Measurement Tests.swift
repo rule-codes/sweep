@@ -34,6 +34,23 @@ import Testing
         #expect(Self.measurement(beneath: ["gamma": "c1", "beta": "b1"]) == Self.measurement())
     }
 
+    @Test func `a subject is measured by its content, what lies beneath it and what was resolved for it`() throws {
+        let packages = [
+            "app": Sweep.Node(content: "tree", dependencies: ["beta", "gamma"], nested: [], outside: ["swiftlang/swift-syntax"]),
+            "beta": Sweep.Node(content: "b1", dependencies: [], nested: [], outside: []),
+            "gamma": Sweep.Node(content: "c1", dependencies: [], nested: [], outside: []),
+        ]
+        let subject = try #require(Sweep.Subject("app", in: packages))
+        let measured = Sweep.Measurement(
+            of: subject,
+            resolved: ["swiftlang/swift-syntax": "604"],
+            compiler: "Swift version 6.4.4",
+            machine: "swift@sha256:0a",
+            check: "linux 1f"
+        )
+        #expect(measured == Self.measurement())
+    }
+
     @Test func `text that moves from one part to the next gives another key`() {
         #expect(Self.measurement(compiler: "ab", machine: "c").key != Self.measurement(compiler: "a", machine: "bc").key)
     }
