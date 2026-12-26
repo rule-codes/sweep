@@ -1,5 +1,5 @@
 extension Sweep.Release {
-    public enum Error: Swift.Error, Hashable, Sendable {
+    public enum Error: Swift.Error, Hashable {
         case missing(String)
     }
 }

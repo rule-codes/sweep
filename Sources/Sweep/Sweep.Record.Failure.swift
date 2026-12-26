@@ -6,3 +6,6 @@ extension Sweep.Record {
         case line(Refused)
     }
 }
+
+extension Sweep.Record.Failure: Swift.Equatable where Refused: Swift.Equatable {}
+extension Sweep.Record.Failure: Swift.Hashable where Refused: Swift.Hashable {}
