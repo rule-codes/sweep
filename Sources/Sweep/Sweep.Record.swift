@@ -18,6 +18,7 @@ extension Sweep {
         public var coverage: [Check] = []
         public var conformances: [Check] = []
         public var laws: [Check] = []
+        public var standard: [Check] = []
         public var settings: [Settings] = []
         public var measures: [Measures] = []
         public var expectations: [Loosening] = []
@@ -45,6 +46,7 @@ extension Sweep.Record {
         case .coverage: coverage.json
         case .conformances: conformances.json
         case .laws: laws.json
+        case .standard: standard.json
         case .settings: settings.json
         case .measures: measures.json
         case .expectations: expectations.json

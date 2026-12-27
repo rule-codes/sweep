@@ -9,7 +9,7 @@ extension Sweep.Record {
         var failure: Refused?
         do throws(JSON.Error) {
             var events = JSON.Span.Stream(bytes)
-            var missing = Set(Section.allCases).subtracting([.laws])
+            var missing = Set(Section.allCases).subtracting([.laws, .standard])
             var first = true
             while failure == nil, let key = try events.member(isFirst: &first) {
                 guard let section = Section(rawValue: key) else {
@@ -44,7 +44,7 @@ extension Sweep.Record {
         case .readme: try elements(&events) { (readme: Sweep.Readme) in each(.check(section, readme.check)) }
         case .settings: try elements(&events) { (settings: Sweep.Settings) in each(.check(section, settings.check)) }
 
-        case .validate, .interface, .coverage, .conformances, .laws:
+        case .validate, .interface, .coverage, .conformances, .laws, .standard:
             try elements(&events) { (check: Sweep.Check) in each(.check(section, check)) }
 
         case .measures: try elements(&events) { (measures: Sweep.Measures) in each(.measures(measures)) }
