@@ -64,7 +64,9 @@ import Testing
                 failed: 0,
                 lines: [
                     .count(.init(target: "A", call: "A.f()", count: 2, expected: 1, verdict: "over", written: "by hand", commit: sha)),
-                    .uncounted(.init(target: "A", declaration: "A.g()", reason: "generic", cause: "count by hand", place: "A g()", digest: "0123456789abcdef", recorded: "needs a device")),
+                    .uncounted(
+                        .init(target: "A", declaration: "A.g()", reason: "generic", cause: "count by hand", place: "A g()", digest: .init(rawValue: "0123456789abcdef"), recorded: "needs a device")
+                    ),
                     .growth(.init(target: "A", call: "A.h()", size: 1024, small: 1, large: 2, light: 8, heavy: 16)),
                     .unmeasured(.init(target: "A", call: "A.i()", reason: "no sample value")),
                 ]

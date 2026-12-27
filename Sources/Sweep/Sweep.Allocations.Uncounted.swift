@@ -14,7 +14,7 @@ extension Sweep.Allocations {
         public var cause: String
         public var message: String? = nil
         public var place: String? = nil
-        public var digest: String? = nil
+        public var digest: Digest? = nil
         public var recorded: String? = nil
         public var commit: Git.Object.ID? = nil
         public var uncommitted: Bool? = nil
