@@ -74,14 +74,14 @@ extension Sweep.Record {
 
     @_lifetime(events: copy events)
     static func elements<Element: JSON.Coded>(_ events: inout JSON.Span.Stream, _ each: (Element) -> Bool) throws(JSON.Error) {
-        var index = 0
+        var index: Ordinal = .zero
         while try events.element(index) {
             do throws(JSON.Error) {
                 guard each(try Element.coder.parse(&events)) else { return }
             } catch {
-                throw JSON.Error(error, under: .index(index), at: events.position())
+                throw JSON.Error(error, under: .index(Int(bitPattern: index)), at: events.position())
             }
-            index += 1
+            index += .one
         }
     }
 }
