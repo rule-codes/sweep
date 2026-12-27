@@ -17,18 +17,31 @@ extension Sweep.Lint {
 }
 
 extension Sweep.Lint.Summary {
-    public init(of results: [Sweep.Lint]) {
-        self.init(repositories: Cardinal(UInt(results.count)), measured: 0, findings: 0, failed: 0, results: results)
-        for result in results {
-            switch result {
-            case .read(let reading):
-                if reading.measured { measured += 1 }
-                for count in reading.findings.values { findings += count }
-                if reading.package != 0 { failed += 1 }
+    public init(of results: [Sweep.Lint]) throws(Cardinal.Error) {
+        var findings: Cardinal = 0
+        for case .read(let reading) in results {
+            for count in reading.findings.values { findings = try findings.add.exact(count) }
+        }
+        self.init(
+            repositories: Cardinal(UInt(results.count)),
+            measured: Cardinal(UInt(results.count { $0.measured })),
+            findings: findings,
+            failed: Cardinal(UInt(results.count { $0.failed })),
+            results: results
+        )
+    }
+}
 
-            case .left(let left):
-                if left.package != 0 { failed += 1 }
-            }
+extension Sweep.Lint {
+    fileprivate var measured: Bool {
+        guard case .read(let reading) = self else { return false }
+        return reading.measured
+    }
+
+    fileprivate var failed: Bool {
+        switch self {
+        case .read(let reading): reading.package != 0
+        case .left(let left): left.package != 0
         }
     }
 }

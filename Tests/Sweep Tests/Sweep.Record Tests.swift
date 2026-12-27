@@ -147,8 +147,8 @@ import Testing
         return lines
     }
 
-    @Test func `the record is written with these keys, so a renamed key fails here`() {
-        #expect(Self.record.json.serialize() == Self.text)
+    @Test func `the record is written with these keys, so a renamed key fails here`() throws {
+        #expect(try Self.record.json.serialize() == Self.text)
     }
 
     @Test func `what is written is read, line by line`() throws {
@@ -201,5 +201,88 @@ import Testing
     @Test func `a state the type does not name is refused, and a key it does not name is passed over`() throws {
         #expect(throws: JSON.Error.self) { try Self.read(Self.text.replacing("\"notrun\"", with: "\"amber\"")) }
         #expect(try Self.read(Self.text.replacing("\"validate\":", with: "\"new\":[1],\"validate\":")).count == Self.read(Self.text).count)
+    }
+
+    @Test func `a document that breaks off is refused, wherever it breaks`() throws {
+        let bytes = Array(Self.text.utf8)
+        for text in [Array(bytes.dropLast())] + stride(from: 0, to: bytes.count, by: 97).map({ Array(bytes.prefix($0)) }) {
+            #expect(throws: JSON.Error.self) { try Self.read(String(decoding: text, as: UTF8.self)) }
+        }
+    }
+
+    @Test(arguments: ["{\"hops\" 1}", "{\"hops\":[],}", "{\"hops\":[] \"hidden\":[]}", "{1:[]}", "[]", "{\"hops\":{}}", "{\"hops\":[1 2]}", "{\"lint\":[]}", "{\"lint\":{\"results\":[1]}}"])
+    func `a text of another shape is refused`(_ text: String) {
+        #expect(throws: JSON.Error.self) { try Self.read(text) }
+    }
+
+    @Test func `an error says in which list and at which line it stands`() throws {
+        let text = Self.text.replacing(#""state":"notrun""#, with: #""state":"amber""#)
+        let error = try #require(throws: JSON.Error.self) { try Self.read(text) }
+        guard case .at(let path, _, _) = error else {
+            Issue.record("the error names no place: \(error)")
+            return
+        }
+        #expect(path.description == "hops[1].state")
+    }
+
+    @Test func `lists without lines are read, and keys beside the lines of the lint are passed over`() throws {
+        var empty = Self.record
+        empty = .init(header: empty.header)
+        #expect(try Self.read(empty.json.serialize()).isEmpty)
+        #expect(try Self.read(Self.text.replacing(#""lint":{"#, with: #""lint":{"new":[1],"#)) == Self.read(Self.text))
+    }
+
+    @Test func `a lint without its lines is refused by the name of what it lacks`() throws {
+        let error = try #require(throws: JSON.Error.self) { try Self.read(#"{"lint":{"repositories":0}}"#) }
+        #expect(error.cause == .missingKey("results"))
+    }
+
+    enum Refusal: Swift.Error, Equatable { case enough }
+
+    @Test(arguments: [0, 1, 2, 5, 15])
+    func `the reader stops at the first line that its caller refuses`(_ kept: Int) throws {
+        let bytes = Self.text.utf8.map { Byte($0) }
+        var lines: [Sweep.Record.Line] = []
+        let failure = #expect(throws: Sweep.Record.Failure<Refusal>.self) {
+            try Sweep.Record.read(bytes.span) { (line: Sweep.Record.Line) throws(Refusal) in
+                guard lines.count < kept else { throw .enough }
+                lines.append(line)
+            }
+        }
+        #expect(failure == .line(.enough))
+        #expect(try lines == Array(Self.read(Self.text).prefix(kept)))
+    }
+
+    @Test func `a record whose findings no count can hold is not written`() throws {
+        guard case .read(var reading) = Self.record.lint[0] else { return }
+        reading.findings = ["a": .max, "b": 1]
+        var record = Self.record
+        record.lint = [.read(reading)]
+        #expect(throws: Cardinal.Error.overflow) { try record.json }
+    }
+
+    @Test func `every kind of answer is written by its name`() {
+        #expect(Sweep.State.allCases.map(\.description) == ["green", "red", "excepted", "empty", "offplatform", "notbuilt", "notrun"])
+        #expect(Sweep.Attempt.Kind.allCases.map(\.description) == ["passed", "failed", "limit", "memory", "crashed", "machine", "network", "shared"])
+        #expect(Sweep.Comparison.Outcome.allCases.map(\.description) == ["passed", "broken", "red", "unchecked"])
+        #expect(Sweep.Unpassed.Outcome.allCases.map(\.description) == ["failed", "skipped", "unmeasured"])
+    }
+
+    @Test func `a check that did not run is read without the facts it would have found`() throws {
+        let line = Self.check(.notrun, "not built").json
+        #expect(try Sweep.Readme(json: line) == .init(check: Self.check(.notrun, "not built")))
+        #expect(try Sweep.Settings(json: line) == .init(check: Self.check(.notrun, "not built")))
+        #expect(throws: JSON.Error.self) { try Sweep.Readme(json: Self.check(.green, "").json) }
+        #expect(throws: JSON.Error.self) { try Sweep.Settings(json: Self.check(.green, "").json) }
+    }
+
+    @Test func `a line that is no object is refused`() {
+        for line in [JSON.null, .array([]), .string("alpha")] {
+            #expect(throws: JSON.Error.self) { try Sweep.Hidden(json: line) }
+        }
+    }
+
+    @Test func `a line of the allocations' check gives the check alone`() {
+        #expect(Self.record.allocations[0].check == Self.check(.red, "1 over"))
     }
 }

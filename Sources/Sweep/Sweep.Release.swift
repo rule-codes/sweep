@@ -47,90 +47,38 @@ extension Sweep.Release {
     }
 
     public func manifest(_ text: String) throws(Error) -> String {
-        let bytes = Array(text.utf8)
-        let call = Array(".package(".utf8)
         var output: [UInt8] = []
-        output.reserveCapacity(bytes.count)
-        var index = 0
-        while index < bytes.count {
-            guard Self.has(call, in: bytes, at: index) else {
-                output.append(bytes[index])
-                index += 1
-                continue
+        output.reserveCapacity(text.utf8.count)
+        var cursor = Cursor(ArraySlice(text.utf8))
+        while !cursor.rest.isEmpty {
+            let start = cursor.rest
+            if cursor.take(".package(".utf8) {
+                cursor.call()
+                output += try dependency(start.dropLast(cursor.rest.count))
+            } else if let byte = cursor.byte() {
+                output.append(byte)
             }
-            let end = Self.end(ofCallAt: index + call.count, in: bytes)
-            output += try dependency(Array(bytes[index..<end]))
-            index = end
         }
         return String(decoding: output, as: UTF8.self)
     }
 
-    private func dependency(_ call: [UInt8]) throws(Error) -> [UInt8] {
+    private func dependency(_ call: ArraySlice<UInt8>) throws(Error) -> ArraySlice<UInt8> {
         let owner = "\(organization.lowercased())/"
         let named = Sweep.Manifests.repositories(namedIn: String(decoding: call, as: UTF8.self))
         guard let repository = named.lazy.filter({ $0.hasPrefix(owner) }).min() else { return call }
-        let label = Array("branch:".utf8)
-        var index = 0
-        while index < call.count {
-            if call[index] == UInt8(ascii: "\"") {
-                index = Self.end(ofStringAt: index + 1, in: call)
-                continue
+        var cursor = Cursor(call)
+        while !cursor.rest.isEmpty {
+            let start = cursor.rest
+            if cursor.take("branch:".utf8) {
+                cursor.space()
+                guard cursor.take("\"".utf8) else { return call }
+                cursor.string()
+                let requirement = Self.requirement(try version(of: String(repository.dropFirst(owner.count))))
+                return call.dropLast(start.count) + Array(requirement.utf8) + cursor.rest
             }
-            guard Self.has(label, in: call, at: index) else {
-                index += 1
-                continue
-            }
-            var value = index + label.count
-            while value < call.count, call[value] == UInt8(ascii: " ") || call[value] == UInt8(ascii: "\n") || call[value] == UInt8(ascii: "\t") {
-                value += 1
-            }
-            guard value < call.count, call[value] == UInt8(ascii: "\"") else { return call }
-            let end = Self.end(ofStringAt: value + 1, in: call)
-            let requirement = Self.requirement(try version(of: String(repository.dropFirst(owner.count))))
-            return Array(call[..<index]) + Array(requirement.utf8) + Array(call[end...])
+            if cursor.byte() == UInt8(ascii: "\"") { cursor.string() }
         }
         return call
-    }
-
-    private static func has(_ word: [UInt8], in bytes: [UInt8], at index: Int) -> Bool {
-        index + word.count <= bytes.count && Array(bytes[index..<(index + word.count)]) == word
-    }
-
-    private static func end(ofStringAt start: Int, in bytes: [UInt8]) -> Int {
-        var index = start
-        while index < bytes.count {
-            if bytes[index] == UInt8(ascii: "\\") {
-                index += 2
-                continue
-            }
-            if bytes[index] == UInt8(ascii: "\"") { return index + 1 }
-            index += 1
-        }
-        return bytes.count
-    }
-
-    private static func end(ofCallAt start: Int, in bytes: [UInt8]) -> Int {
-        var depth = 1
-        var index = start
-        while index < bytes.count {
-            switch bytes[index] {
-            case UInt8(ascii: "\""):
-                index = end(ofStringAt: index + 1, in: bytes)
-                continue
-
-            case UInt8(ascii: "("):
-                depth += 1
-
-            case UInt8(ascii: ")"):
-                depth -= 1
-                if depth == 0 { return index + 1 }
-
-            default:
-                break
-            }
-            index += 1
-        }
-        return bytes.count
     }
 }
 

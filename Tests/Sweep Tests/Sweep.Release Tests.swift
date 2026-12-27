@@ -84,4 +84,54 @@ import Version
         #expect(!Sweep.Release.breaks(stable, in: .init(major: 1, minor: 1, patch: 0)))
         #expect(Sweep.Release.breaks(stable, in: .init(major: 2, minor: 0, patch: 0)))
     }
+
+    @Test(arguments: [
+        (#".package(url: "https://github.com/rule-codes/byte", branch: "main")"#, #".package(url: "https://github.com/rule-codes/byte", .upToNextMinor(from: "0.1.0"))"#),
+        (
+            #".package(url: "https://github.com/rule-codes/byte", branch: "a\"b)", traits: [.trait(name: "A", condition: .when(traits: ["B"]))])"#,
+            #".package(url: "https://github.com/rule-codes/byte", .upToNextMinor(from: "0.1.0"), traits: [.trait(name: "A", condition: .when(traits: ["B"]))])"#
+        ),
+        (
+            #".package(name: "branch: \"x\" )", url: "https://github.com/rule-codes/byte", branch: "main")"#,
+            #".package(name: "branch: \"x\" )", url: "https://github.com/rule-codes/byte", .upToNextMinor(from: "0.1.0"))"#
+        ),
+        (".package(url: \"https://github.com/rule-codes/byte\", branch: \t\n \"main\")", #".package(url: "https://github.com/rule-codes/byte", .upToNextMinor(from: "0.1.0"))"#),
+        (#".package(url: "https://github.com/rule-codes/byte", branch:"main")"#, #".package(url: "https://github.com/rule-codes/byte", .upToNextMinor(from: "0.1.0"))"#),
+        (
+            #"f(.package(url: "https://github.com/rule-codes/byte", traits: [.when(true)], branch: "main"), branch: "é")"#,
+            #"f(.package(url: "https://github.com/rule-codes/byte", traits: [.when(true)], .upToNextMinor(from: "0.1.0")), branch: "é")"#
+        ),
+    ])
+    func `the branch alone gives way to the version, whatever stands around it`(_ manifest: String, _ released: String) throws {
+        #expect(try Sweep.Release.measured.manifest(manifest) == released)
+    }
+
+    @Test(arguments: [
+        "", "é", ".package(", ".package", #".package(url: "https://github.com/rule-codes/byte"#,
+        #".package(url: "https://github.com/rule-codes/byte\"#, #".package(url: "https://github.com/rule-codes/byte", branch:"#,
+        #".package(url: "https://github.com/rule-codes/byte", branch: main)"#, #".package(url: "https://github.com/rule-codes/byte", from: "1.0.0")"#,
+        #".package(url: "https://github.com/rule-codes/byte"), other(branch: "main")"#,
+    ])
+    func `text without a whole branch of a package is left as it is`(_ manifest: String) throws {
+        #expect(try Sweep.Release.measured.manifest(manifest) == manifest)
+    }
+
+    @Test func `a branch that the text breaks off is still replaced`() throws {
+        #expect(
+            try Sweep.Release.measured.manifest(#".package(url: "https://github.com/rule-codes/byte", branch: "ma\"#)
+                == #".package(url: "https://github.com/rule-codes/byte", .upToNextMinor(from: "0.1.0")"#
+        )
+    }
+
+    @Test func `the content names each rewritten manifest, so the same text under another name differs`() throws {
+        let release = Sweep.Release.measured
+        let one = try release.content(tree: "tree", manifests: [("Package.swift", Self.manifest)])
+        #expect(try release.content(tree: "tree", manifests: [("Package@swift-6.swift", Self.manifest)]) != one)
+        #expect(try release.content(tree: "tree", manifests: [("Package.swift", Self.manifest), ("Other.swift", "// nothing")]) == one)
+        #expect(try release.content(tree: "tree", manifests: [("Package.swift", Self.manifest), ("Other.swift", Self.manifest)]) != one)
+    }
+
+    @Test func `a missing version says which repository lacks it`() {
+        #expect(Sweep.Release.Error.missing("rule-codes/text").description == "rule-codes/text has no version: it is not in the release and was never released")
+    }
 }

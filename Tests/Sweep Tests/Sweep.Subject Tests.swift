@@ -36,4 +36,52 @@ import Testing
         #expect(node.dependencies == ["Open-Kit"])
         #expect(node.outside == [])
     }
+
+    @Test(arguments: [
+        ("https://github.com/Stack/App", ["stack/app"]),
+        ("https://github.com/stack/app.git", ["stack/app"]),
+        ("git@github.com:stack/app.git", ["stack/app"]),
+        ("https://github.com/stack/github.com/app", []),
+        ("https://github.com/stack", []),
+        ("https://github.com/stack/", []),
+        ("https://github.com//app", []),
+        ("https://github.com/stack/a b", []),
+        ("https://github.com/", []),
+        ("https://example.org/stack/app", []),
+    ])
+    func `a repository is named by its owner and its name in an address at GitHub`(_ address: String, _ named: [String]) {
+        #expect(Sweep.Manifests.repositories(namedIn: "let a = \"\(address)\"") == Set(named))
+    }
+
+    @Test func `a package does not depend on itself, and what the fleet does not hold stays outside`() {
+        let manifests = Sweep.Manifests(root: [#""https://github.com/stack/app" "https://github.com/stack/base" "https://github.com/stack/gone""#], tests: nil)
+        let node = Sweep.Node(name: "App", content: "a", manifests: manifests, organizations: ["Stack"])
+        #expect(node.dependencies == ["base", "gone"])
+        #expect(node.outside == ["stack/app", "stack/base", "stack/gone"])
+        let among = node.among(["app", "base"], organizations: ["Stack"])
+        #expect(among.dependencies == ["base"])
+        #expect(among.outside == ["stack/gone"])
+    }
+
+    @Test func `of two names that differ in capitals alone, the first in order is taken`() {
+        let node = Sweep.Node(content: "a", dependencies: ["base"], nested: ["base"], outside: []).among(["base", "Base"], organizations: ["stack"])
+        #expect(node.dependencies == ["Base"])
+        #expect(node.nested == ["Base"])
+    }
+
+    @Test func `packages that depend on each other are each reached once`() throws {
+        let subject = try #require(
+            Sweep.Subject(
+                "app",
+                in: [
+                    "app": .init(content: "a", dependencies: ["base"], nested: [], outside: []),
+                    "base": .init(content: "b", dependencies: ["app", "middle", "gone"], nested: ["probe"], outside: ["x/b"]),
+                    "middle": .init(content: "m", dependencies: ["base"], nested: [], outside: ["x/m"]),
+                    "probe": .init(content: "p", dependencies: [], nested: [], outside: ["x/p"]),
+                ]
+            )
+        )
+        #expect(subject.beneath == ["base": "b", "middle": "m"])
+        #expect(subject.outside == ["x/b", "x/m"])
+    }
 }

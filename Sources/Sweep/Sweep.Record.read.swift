@@ -10,9 +10,8 @@ extension Sweep.Record {
         do throws(JSON.Error) {
             var events = JSON.Span.Stream(bytes)
             var missing = Set(Section.allCases).subtracting([.laws])
-            var member = false
-            try events.expect(.objectStart)
-            while failure == nil, let key = try key(&events, after: &member) {
+            var first = true
+            while failure == nil, let key = try events.member(isFirst: &first) {
                 guard let section = Section(rawValue: key) else {
                     try events.skip()
                     continue
@@ -55,10 +54,9 @@ extension Sweep.Record {
 
     @_lifetime(events: copy events)
     static func lint(_ events: inout JSON.Span.Stream, _ each: (Line) -> Bool) throws(JSON.Error) {
-        var member = false
+        var first = true
         var found = false
-        try events.expect(.objectStart)
-        while let key = try key(&events, after: &member) {
+        while let key = try events.member(isFirst: &first) {
             guard key == Section.results.description else {
                 try events.skip()
                 continue
@@ -76,37 +74,14 @@ extension Sweep.Record {
 
     @_lifetime(events: copy events)
     static func elements<Element: JSON.Coded>(_ events: inout JSON.Span.Stream, _ each: (Element) -> Bool) throws(JSON.Error) {
-        try events.expect(.arrayStart)
-        if events.peek() == UInt8(ascii: "]") { return try events.expect(.arrayEnd) }
         var index = 0
-        while true {
+        while try events.element(index) {
             do throws(JSON.Error) {
                 guard each(try Element.coder.parse(&events)) else { return }
             } catch {
                 throw JSON.Error(error, under: .index(index), at: events.position())
             }
             index += 1
-            guard let token = try events.next(), token != .arrayEnd else { return }
-            guard token == .comma else {
-                throw .invalidSyntax(message: "expected ',' or ']', got \(token.description)", location: events.position().location)
-            }
         }
-    }
-
-    @_lifetime(events: copy events)
-    static func key(_ events: inout JSON.Span.Stream, after member: inout Bool) throws(JSON.Error) -> String? {
-        guard let token = try events.next(), token != .objectEnd else { return nil }
-        if member {
-            guard token == .comma else {
-                throw .invalidSyntax(message: "expected ',' or '}', got \(token.description)", location: events.position().location)
-            }
-            try events.expect(.string)
-        } else if token != .string {
-            throw .invalidSyntax(message: "expected a key, got \(token.description)", location: events.position().location)
-        }
-        member = true
-        let key = try events.string()
-        try events.expect(.colon)
-        return key
     }
 }

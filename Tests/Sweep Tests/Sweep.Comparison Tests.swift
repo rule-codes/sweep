@@ -45,6 +45,17 @@ import Testing
         #expect(Sweep.Comparison.Dependent(name: "app", owner: "stack", measured: []).outcome == .unchecked)
     }
 
+    @Test func `a dependent that is not checked says why`() throws {
+        let green = try Self.green()
+        #expect(Self.dependent(nil, green).reason == "linux: no result before the change")
+        #expect(Self.dependent(green, nil).reason == "linux: no result after the change")
+        #expect(try Self.dependent(Self.result(.notrun), green).reason == "linux: not proven before the change (notrun): d")
+        #expect(try Self.dependent(green, Self.result(.notbuilt)).reason == "linux: not proven after the change (notbuilt): d")
+        #expect(try Self.dependent(Self.result(.red, #","unstable":["A/b()"]"#), green).reason == "linux: a test is unstable before the change: d")
+        let off = try Self.result(.empty)
+        #expect(Self.dependent(off, off).reason == "no platform of it was measured")
+    }
+
     @Test func `the worst platform decides, and a platform with nothing to judge does not count`() throws {
         let green = try Self.green()
         let off = try Self.result(.offplatform)

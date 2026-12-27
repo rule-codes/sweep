@@ -1,3 +1,4 @@
+import Cardinal
 public import JSON
 import Product_Macro
 
@@ -25,13 +26,16 @@ extension Sweep {
 
 extension Sweep.Record {
     public var json: JSON {
-        .merged([header.json, .object(Section.allCases.map { ($0.description, self[$0]) })])
+        get throws(Cardinal.Error) {
+            let lists = try Section.allCases.map { section throws(Cardinal.Error) in (section.description, try list(of: section)) }
+            return .merged([header.json, .object(lists)])
+        }
     }
 
-    subscript(section: Section) -> JSON {
+    private func list(of section: Section) throws(Cardinal.Error) -> JSON {
         switch section {
         case .results: results.json
-        case .lint: Sweep.Lint.Summary(of: lint).json
+        case .lint: try Sweep.Lint.Summary(of: lint).json
         case .allocations: allocations.json
         case .validate: validate.json
         case .hops: hops.json
