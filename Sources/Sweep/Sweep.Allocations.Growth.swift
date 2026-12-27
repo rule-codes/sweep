@@ -17,6 +17,8 @@ extension Sweep.Allocations {
         public var large: Cardinal
         @Named("small bytes") public var light: Cardinal
         @Named("large bytes") public var heavy: Cardinal
+        @Named("small instructions") public var brief: Cardinal? = nil
+        @Named("large instructions") public var long: Cardinal? = nil
         public var commit: Git.Object.ID? = nil
         public var uncommitted: Bool? = nil
     }
