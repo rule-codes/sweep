@@ -10,8 +10,8 @@ extension Sweep.Record {
         do throws(JSON.Error) {
             var events = JSON.Span.Stream(bytes)
             var missing = Set(Section.allCases).subtracting([.laws, .standard])
-            var first = true
-            while failure == nil, let key = try events.member(isFirst: &first) {
+            var place = JSON.Span.Stream.Place.first
+            while failure == nil, let key = try events.member(at: &place) {
                 guard let section = Section(rawValue: key) else {
                     try events.skip()
                     continue
@@ -54,9 +54,9 @@ extension Sweep.Record {
 
     @_lifetime(events: copy events)
     static func lint(_ events: inout JSON.Span.Stream, _ each: (Line) -> Bool) throws(JSON.Error) {
-        var first = true
+        var place = JSON.Span.Stream.Place.first
         var found = false
-        while let key = try events.member(isFirst: &first) {
+        while let key = try events.member(at: &place) {
             guard key == Section.results.description else {
                 try events.skip()
                 continue
@@ -81,7 +81,7 @@ extension Sweep.Record {
             } catch {
                 throw JSON.Error(error, under: .index(Int(bitPattern: index)), at: events.position())
             }
-            index += .one
+            index = index.advance.saturating(by: .one)
         }
     }
 }
