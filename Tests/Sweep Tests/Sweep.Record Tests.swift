@@ -292,3 +292,14 @@ import Testing
         #expect(Self.record.allocations[0].check == Self.check(.red, "1 over"))
     }
 }
+
+extension `Sweep.Record Tests` {
+    @Test(arguments: Sweep.Check.Owed.allCases)
+    func `a check says why it is owed, and a check that is not owed says nothing`(owed: Sweep.Check.Owed) throws {
+        var check = Self.check(.notrun, "owed")
+        #expect(check.json["owed"].isNull)
+        check.owed = owed
+        #expect(Swift.String(check.json["owed"]) == owed.rawValue)
+        #expect(try Sweep.Check(json: check.json) == check)
+    }
+}

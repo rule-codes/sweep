@@ -15,6 +15,7 @@ extension Sweep {
         public var state: State
         public var detail: String
         public var measurement: Measurement? = nil
+        public var owed: Owed? = nil
     }
 }
 
