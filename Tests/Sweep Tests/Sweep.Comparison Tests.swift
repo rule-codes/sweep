@@ -26,32 +26,42 @@ import Testing
         #expect(dependent.reason == "linux: d")
     }
 
-    @Test func `a dependent that was red before is red, whatever it is after`() throws {
+    @Test func `a dependent that is red before and not green after is red`() throws {
         #expect(try Self.dependent(Self.result(.red), Self.result(.red)).outcome == .red)
-        #expect(try Self.dependent(Self.result(.red), Self.green()).outcome == .red)
+        #expect(try Self.dependent(Self.result(.red), Self.result(.notbuilt)).outcome == .red)
+    }
+
+    @Test func `a dependent that is green after passed, whatever it was before`() throws {
+        let unstable = try Self.result(.red, #","unstable":["A/b()"]"#)
+        #expect(try Self.dependent(nil, Self.green()).outcome == .passed)
+        #expect(try Self.dependent(unstable, Self.green()).outcome == .passed)
+        for state in [Sweep.State.red, .notbuilt, .notrun, .excepted, .offplatform] {
+            #expect(try Self.dependent(Self.result(state), Self.green()).outcome == .passed)
+        }
     }
 
     @Test func `what was not measured or not proven is not checked`() throws {
-        #expect(try Self.dependent(nil, Self.green()).outcome == .unchecked)
+        #expect(try Self.dependent(nil, Self.result(.green)).outcome == .unchecked)
         #expect(try Self.dependent(Self.green(), nil).outcome == .unchecked)
         for state in [Sweep.State.notbuilt, .notrun, .excepted] {
-            #expect(try Self.dependent(Self.result(state), Self.green()).outcome == .unchecked)
+            #expect(try Self.dependent(Self.result(state), Self.result(.red)).outcome == .unchecked)
             #expect(try Self.dependent(Self.green(), Self.result(state)).outcome == .unchecked)
         }
         #expect(try Self.dependent(Self.green(), Self.result(.green)).outcome == .unchecked)
         let unstable = try Self.result(.red, #","unstable":["A/b()"]"#)
         #expect(try Self.dependent(Self.green(), unstable).outcome == .unchecked)
-        #expect(try Self.dependent(unstable, Self.green()).outcome == .unchecked)
+        #expect(try Self.dependent(unstable, Self.result(.red)).outcome == .unchecked)
         #expect(Sweep.Comparison.Dependent(name: "app", owner: "stack", measured: []).outcome == .unchecked)
     }
 
     @Test func `a dependent that is not checked says why`() throws {
         let green = try Self.green()
-        #expect(Self.dependent(nil, green).reason == "linux: no result before the change")
+        let red = try Self.result(.red)
+        #expect(Self.dependent(nil, red).reason == "linux: no result before the change")
         #expect(Self.dependent(green, nil).reason == "linux: no result after the change")
-        #expect(try Self.dependent(Self.result(.notrun), green).reason == "linux: not proven before the change (notrun): d")
+        #expect(try Self.dependent(Self.result(.notrun), red).reason == "linux: not proven before the change (notrun): d")
         #expect(try Self.dependent(green, Self.result(.notbuilt)).reason == "linux: not proven after the change (notbuilt): d")
-        #expect(try Self.dependent(Self.result(.red, #","unstable":["A/b()"]"#), green).reason == "linux: a test is unstable before the change: d")
+        #expect(try Self.dependent(Self.result(.red, #","unstable":["A/b()"]"#), red).reason == "linux: a test is unstable before the change: d")
         let off = try Self.result(.empty)
         #expect(Self.dependent(off, off).reason == "no platform of it was measured")
     }
@@ -69,7 +79,7 @@ import Testing
             name: "app",
             owner: "stack",
             measured: [
-                .init(platform: "linux", before: Self.result(.red), after: green),
+                .init(platform: "linux", before: Self.result(.red), after: Self.result(.red)),
                 .init(platform: "macos", before: green, after: Self.result(.red)),
             ]
         )

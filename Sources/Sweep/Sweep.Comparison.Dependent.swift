@@ -35,6 +35,7 @@ extension Sweep.Comparison.Dependent {
     }
 
     private static func judge(_ measured: Sweep.Comparison.Measured) -> (outcome: Sweep.Comparison.Outcome, reason: String?)? {
+        if let after = measured.after, after.state == .green, after.proves { return (.passed, nil) }
         guard let before = measured.before else { return (.unchecked, "no result before the change") }
         guard let after = measured.after else { return (.unchecked, "no result after the change") }
         let nothing: Set<Sweep.State> = [.offplatform, .empty]
@@ -47,9 +48,6 @@ extension Sweep.Comparison.Dependent {
             return (.unchecked, "not proven before the change (\(before.state)): \(before.detail)")
         }
         if after.state == .red, after.unstable?.isEmpty != false { return (.broken, after.detail) }
-        guard after.state == .green, after.proves else {
-            return (.unchecked, "not proven after the change (\(after.state)): \(after.detail)")
-        }
-        return (.passed, nil)
+        return (.unchecked, "not proven after the change (\(after.state)): \(after.detail)")
     }
 }
