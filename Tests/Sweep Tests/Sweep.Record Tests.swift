@@ -1,5 +1,6 @@
 import Byte
 import Cardinal
+import Either
 import Git
 import JSON
 import Sweep
@@ -264,7 +265,7 @@ import Testing
         reading.findings = ["a": .max, "b": 1]
         var record = Self.record
         record.lint = [.read(reading)]
-        #expect(throws: Cardinal.Error.overflow) { try record.json }
+        #expect(throws: Either<Cardinal.Error, JSON.Error>.left(.overflow)) { try record.json }
     }
 
     @Test func `every kind of answer is written by its name`() {
@@ -275,7 +276,7 @@ import Testing
     }
 
     @Test func `a check that did not run is read without the facts it would have found`() throws {
-        let line = Self.check(.notrun, "not built").json
+        let line = try Self.check(.notrun, "not built").json
         #expect(try Sweep.Readme(json: line) == .init(check: Self.check(.notrun, "not built")))
         #expect(try Sweep.Settings(json: line) == .init(check: Self.check(.notrun, "not built")))
         #expect(throws: JSON.Error.self) { try Sweep.Readme(json: Self.check(.green, "").json) }
@@ -297,9 +298,9 @@ extension `Sweep.Record Tests` {
     @Test(arguments: Sweep.Check.Owed.allCases)
     func `a check says why it is owed, and a check that is not owed says nothing`(owed: Sweep.Check.Owed) throws {
         var check = Self.check(.notrun, "owed")
-        #expect(check.json["owed"].isNull)
+        #expect(try check.json["owed"].isNull)
         check.owed = owed
-        #expect(Swift.String(check.json["owed"]) == owed.rawValue)
+        #expect(try Swift.String(check.json["owed"]) == owed.rawValue)
         #expect(try Sweep.Check(json: check.json) == check)
     }
 }

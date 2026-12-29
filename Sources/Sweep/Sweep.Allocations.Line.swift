@@ -21,10 +21,10 @@ extension Sweep.Allocations.Line: JSON.Coded {
             },
             from: { line throws(JSON.Error) in
                 switch copy line {
-                case .count(let count): count.json
-                case .uncounted(let uncounted): uncounted.json
-                case .growth(let growth): growth.json
-                case .unmeasured(let unmeasured): unmeasured.json
+                case .count(let count): try count.json
+                case .uncounted(let uncounted): try uncounted.json
+                case .growth(let growth): try growth.json
+                case .unmeasured(let unmeasured): try unmeasured.json
                 }
             }
         )

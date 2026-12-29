@@ -38,8 +38,8 @@ extension Sweep.Lint: JSON.Coded {
             to: { line throws(JSON.Error) in line["detail"].isNull ? .read(try Reading(json: line)) : .left(try Left(json: line)) },
             from: { lint throws(JSON.Error) in
                 switch copy lint {
-                case .read(let reading): reading.json
-                case .left(let left): left.json
+                case .read(let reading): try reading.json
+                case .left(let left): try left.json
                 }
             }
         )

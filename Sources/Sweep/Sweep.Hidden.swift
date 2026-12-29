@@ -27,8 +27,8 @@ extension Sweep.Hidden: JSON.Coded {
                 return Self(check: check, key: key, counts: try Counts(json: line), entries: try [Entry](json: entries))
             },
             from: { hidden throws(JSON.Error) in
-                let entries = hidden.counts == nil ? nil : JSON.object([(listed, hidden.entries.json)])
-                return .merged([hidden.check.json, Sweep.Key(key: hidden.key).json, hidden.counts?.json, entries])
+                let entries = hidden.counts == nil ? nil : try JSON.object([(listed, hidden.entries.json)])
+                return try .merged([hidden.check.json, Sweep.Key(key: hidden.key).json, hidden.counts?.json, entries])
             }
         )
     }

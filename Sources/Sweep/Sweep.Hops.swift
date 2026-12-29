@@ -18,7 +18,7 @@ extension Sweep.Hops: JSON.Coded {
                 let check = try Sweep.Check(json: line)
                 return Self(check: check, key: try Sweep.Key(json: line).key, counts: check.state == .green ? try Counts(json: line) : nil)
             },
-            from: { hops throws(JSON.Error) in .merged([hops.check.json, Sweep.Key(key: hops.key).json, hops.counts?.json]) }
+            from: { hops throws(JSON.Error) in try .merged([hops.check.json, Sweep.Key(key: hops.key).json, hops.counts?.json]) }
         )
     }
 }

@@ -17,7 +17,7 @@ extension Sweep.Settings: JSON.Coded {
                 let check = try Sweep.Check(json: line)
                 return Self(check: check, standing: check.state == .notrun ? nil : try Standing(json: line))
             },
-            from: { settings throws(JSON.Error) in .merged([settings.check.json, settings.standing?.json]) }
+            from: { settings throws(JSON.Error) in try .merged([settings.check.json, settings.standing?.json]) }
         )
     }
 }
