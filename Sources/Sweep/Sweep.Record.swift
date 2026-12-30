@@ -1,4 +1,5 @@
 import Cardinal
+import Either
 public import JSON
 import Product_Macro
 
@@ -27,29 +28,39 @@ extension Sweep {
 
 extension Sweep.Record {
     public var json: JSON {
-        get throws(Cardinal.Error) {
-            let lists = try Section.allCases.map { section throws(Cardinal.Error) in (section.description, try list(of: section)) }
-            return .merged([header.json, .object(lists)])
+        get throws(Either<Cardinal.Error, JSON.Error>) {
+            let summary: Sweep.Lint.Summary
+            do throws(Cardinal.Error) {
+                summary = try Sweep.Lint.Summary(of: lint)
+            } catch {
+                throw .left(error)
+            }
+            do throws(JSON.Error) {
+                let lists = try Section.allCases.map { section throws(JSON.Error) in (section.description, try list(of: section, lint: summary)) }
+                return .merged([try header.json, .object(lists)])
+            } catch {
+                throw .right(error)
+            }
         }
     }
 
-    private func list(of section: Section) throws(Cardinal.Error) -> JSON {
+    private func list(of section: Section, lint: Sweep.Lint.Summary) throws(JSON.Error) -> JSON {
         switch section {
-        case .results: results.json
-        case .lint: try Sweep.Lint.Summary(of: lint).json
-        case .allocations: allocations.json
-        case .validate: validate.json
-        case .hops: hops.json
-        case .hidden: hidden.json
-        case .readme: readme.json
-        case .interface: interface.json
-        case .coverage: coverage.json
-        case .conformances: conformances.json
-        case .laws: laws.json
-        case .standard: standard.json
-        case .settings: settings.json
-        case .measures: measures.json
-        case .expectations: expectations.json
+        case .results: try results.json
+        case .lint: try lint.json
+        case .allocations: try allocations.json
+        case .validate: try validate.json
+        case .hops: try hops.json
+        case .hidden: try hidden.json
+        case .readme: try readme.json
+        case .interface: try interface.json
+        case .coverage: try coverage.json
+        case .conformances: try conformances.json
+        case .laws: try laws.json
+        case .standard: try standard.json
+        case .settings: try settings.json
+        case .measures: try measures.json
+        case .expectations: try expectations.json
         }
     }
 }
