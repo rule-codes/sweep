@@ -49,7 +49,7 @@ extension Sweep.Manifests {
             unread = unread[end...].dropFirst()
             guard let path = rest(after: "github.com/", in: address) ?? rest(after: "github.com:", in: address) else { continue }
             let repository = path.hasSuffix(".git") ? path.dropLast(4) : path
-            guard parts(of: repository) != nil, !repository.contains(where: \.isWhitespace) else { continue }
+            guard parts(of: repository) != nil, !repository.contains(where: { $0.isWhitespace }) else { continue }
             repositories.insert(String(repository))
         }
     }
