@@ -39,7 +39,13 @@ extension Sweep.Release {
     }
 
     public static func requirement(_ version: Version.Semantic) -> String {
-        version.phase == .initial ? ".upToNextMinor(from: \"\(version)\")" : "from: \"\(version)\""
+        let initial = version.phase == .initial
+        var requirement = ""
+        requirement.reserveCapacity(64)
+        requirement += initial ? ".upToNextMinor(from: \"" : "from: \""
+        requirement += version.description
+        requirement += initial ? "\")" : "\""
+        return requirement
     }
 
     public static func breaks(_ earlier: Version.Semantic, in later: Version.Semantic) -> Bool {

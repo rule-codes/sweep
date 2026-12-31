@@ -53,8 +53,8 @@ extension Sweep.Comparison.Dependent {
         }
         let platform = measured.platform
         if let after = measured.after, after.state == .green, after.proves { return (.passed, nil) }
-        guard let before = measured.before else { return said(.unchecked, "\(platform): no result before the change") }
-        guard let after = measured.after else { return said(.unchecked, "\(platform): no result after the change") }
+        guard let before = measured.before else { return said(.unchecked, platform + ": no result before the change") }
+        guard let after = measured.after else { return said(.unchecked, platform + ": no result after the change") }
         let nothing: (Sweep.State) -> Bool = { $0 == .offplatform || $0 == .empty }
         if nothing(before.state), nothing(after.state) { return nil }
         if before.state == .red {
