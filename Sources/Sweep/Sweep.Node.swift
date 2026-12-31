@@ -42,7 +42,7 @@ extension Sweep.Node {
             var held: [String] = []
             held.reserveCapacity(named.count)
             for name in named {
-                if let spelling = spelled[name.lowercased()] { held.append(spelling) }
+                if let spelling = spelled[name] ?? spelled[name.lowercased()] { held.append(spelling) }
             }
             held.sort()
             return held

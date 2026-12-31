@@ -19,7 +19,6 @@ extension Sweep.Comparison.Dependent: JSON.Coded {}
 
 extension Sweep.Comparison.Dependent {
     public init(name: String, owner: String, measured: [Sweep.Comparison.Measured]) {
-        // The worst platform is found first without a word of why, so that only its reason is written.
         var worst: (measured: Sweep.Comparison.Measured, outcome: Sweep.Comparison.Outcome)? = nil
         var judged = false
         for each in measured {

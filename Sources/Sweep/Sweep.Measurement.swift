@@ -77,7 +77,6 @@ extension Sweep.Measurement {
         values.sorted { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }
     }
 
-    /// The values as `name@value`, separated by spaces, in the order of the names.
     private static func written(_ values: [String: String]) -> String {
         var text = ""
         text.reserveCapacity(values.reduce(0) { $0 + $1.key.utf8.count + $1.value.utf8.count + 2 })
@@ -90,7 +89,6 @@ extension Sweep.Measurement {
         return text
     }
 
-    /// Each part is hashed behind its length, so no text can move from one part to the next.
     private static func add(_ part: String, to hasher: inout NIST.FIPS.`180`.SHA256.Hasher) {
         hasher.update(String(part.utf8.count).utf8Span.span.bytes)
         hasher.update(":".utf8Span.span.bytes)

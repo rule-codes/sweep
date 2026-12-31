@@ -1,5 +1,4 @@
 extension Swift.Array where Element == String {
-    /// Sorts, and keeps each element once, in the array's own storage.
     mutating func sortDistinct() {
         sort()
         var kept = 0

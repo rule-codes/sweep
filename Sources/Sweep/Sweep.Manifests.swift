@@ -23,7 +23,6 @@ extension Sweep.Manifests {
         return repositories
     }
 
-    /// The `owner` and the `name` of a repository written `owner/name`, without copying either.
     static func parts(of repository: Substring) -> (owner: Substring, name: Substring)? {
         guard let slash = repository.utf8.firstIndex(of: UInt8(ascii: "/")) else { return nil }
         let owner = repository[..<slash]
@@ -32,7 +31,6 @@ extension Sweep.Manifests {
         return (owner, name)
     }
 
-    /// What follows the first `prefix` in `text`.
     static func rest(after prefix: String, in text: Substring) -> Substring? {
         var rest = text.utf8
         while !rest.isEmpty {
