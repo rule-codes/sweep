@@ -47,6 +47,7 @@ extension Sweep.Release {
     }
 
     public func manifest(_ text: String) throws(Error) -> String {
+        guard Sweep.Manifests.rest(after: ".package(", in: text[...]) != nil else { return text }
         var output: [UInt8] = []
         output.reserveCapacity(text.utf8.count)
         var cursor = Cursor(ArraySlice(text.utf8))

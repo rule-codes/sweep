@@ -12,35 +12,51 @@ extension Sweep {
 
 extension Sweep.Node {
     public init(name: String, content: String, manifests: Sweep.Manifests, organizations: [String]) {
-        let owners = Set(organizations.map { $0.lowercased() })
+        let own = name.lowercased()
         func names(in repositories: Set<String>) -> [String] {
-            var names: Set<String> = []
+            var names: [String] = []
+            names.reserveCapacity(repositories.count)
             for repository in repositories {
-                let parts = repository.split(separator: "/")
-                if parts.count == 2, owners.contains(String(parts[0])) { names.insert(String(parts[1])) }
+                guard let parts = Sweep.Manifests.parts(of: repository[...]), Self.holds(organizations, parts.owner), parts.name != own else { continue }
+                names.append(String(parts.name))
             }
-            names.remove(name.lowercased())
-            return names.sorted()
+            names.sortDistinct()
+            return names
         }
+        var outside: [String] = []
+        outside.reserveCapacity(manifests.named.count + manifests.tested.count)
+        outside.append(contentsOf: manifests.named)
+        for repository in manifests.tested where !manifests.named.contains(repository) { outside.append(repository) }
+        outside.sort()
         self.init(
             content: content,
             dependencies: names(in: manifests.named),
             nested: names(in: manifests.tested),
-            outside: manifests.named.union(manifests.tested).sorted()
+            outside: outside
         )
     }
 
     public func among(_ names: Set<String>, organizations: [String]) -> Self {
-        let owners = Set(organizations.map { $0.lowercased() })
-        let spelled = Dictionary(names.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, second in min(first, second) })
-        return .init(
-            content: content,
-            dependencies: dependencies.compactMap { spelled[$0.lowercased()] }.sorted(),
-            nested: nested.compactMap { spelled[$0.lowercased()] }.sorted(),
-            outside: outside.filter { repository in
-                let parts = repository.split(separator: "/").map(String.init)
-                return !(parts.count == 2 && owners.contains(parts[0]) && spelled[parts[1]] != nil)
+        let spelled = Dictionary(names.lazy.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, second in min(first, second) })
+        func held(_ named: [String]) -> [String] {
+            var held: [String] = []
+            held.reserveCapacity(named.count)
+            for name in named {
+                if let spelling = spelled[name.lowercased()] { held.append(spelling) }
             }
-        )
+            held.sort()
+            return held
+        }
+        var left: [String] = []
+        left.reserveCapacity(outside.count)
+        for repository in outside {
+            if let parts = Sweep.Manifests.parts(of: repository[...]), Self.holds(organizations, parts.owner), spelled[String(parts.name)] != nil { continue }
+            left.append(repository)
+        }
+        return .init(content: content, dependencies: held(dependencies), nested: held(nested), outside: left)
+    }
+
+    private static func holds(_ organizations: [String], _ owner: Substring) -> Bool {
+        organizations.contains { $0.lowercased() == owner }
     }
 }

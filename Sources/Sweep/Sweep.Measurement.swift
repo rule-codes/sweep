@@ -1,4 +1,3 @@
-internal import Byte
 import Coder_Macros
 public import JSON
 import JSON_Macros
@@ -38,10 +37,22 @@ extension Sweep.Measurement {
         machine: String,
         check: String
     ) {
-        let beneath = Self.digest(Self.pairs(beneath).flatMap { [$0.name, $0.value] })
-        let outside = Self.pairs(outside).map { "\($0.name)@\($0.value)" }.joined(separator: " ")
+        var hasher = NIST.FIPS.`180`.SHA256.Hasher()
+        for (name, value) in Self.ordered(beneath) {
+            Self.add(name, to: &hasher)
+            Self.add(value, to: &hasher)
+        }
+        let beneath = hasher.finalize().hex
+        let outside = Self.written(outside)
+        var key = NIST.FIPS.`180`.SHA256.Hasher()
+        Self.add(content, to: &key)
+        Self.add(beneath, to: &key)
+        Self.add(outside, to: &key)
+        Self.add(compiler, to: &key)
+        Self.add(machine, to: &key)
+        Self.add(check, to: &key)
         self.init(
-            key: Self.digest([content, beneath, outside, compiler, machine, check]),
+            key: key.finalize().hex,
             content: content,
             beneath: beneath,
             outside: outside,
@@ -62,12 +73,27 @@ extension Sweep.Measurement {
         )
     }
 
-    private static func pairs(_ values: [String: String]) -> [(name: String, value: String)] {
-        values.map { (name: $0.key, value: $0.value) }.sorted { $0.name.utf8.lexicographicallyPrecedes($1.name.utf8) }
+    private static func ordered(_ values: [String: String]) -> [(key: String, value: String)] {
+        values.sorted { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }
     }
 
-    private static func digest(_ parts: [String]) -> String {
-        let text = parts.map { "\($0.utf8.count):\($0)" }.joined()
-        return NIST.FIPS.`180`.SHA256.digest(text.utf8.map(Byte.init(_:))).hex
+    /// The values as `name@value`, separated by spaces, in the order of the names.
+    private static func written(_ values: [String: String]) -> String {
+        var text = ""
+        text.reserveCapacity(values.reduce(0) { $0 + $1.key.utf8.count + $1.value.utf8.count + 2 })
+        for (name, value) in ordered(values) {
+            if !text.isEmpty { text += " " }
+            text += name
+            text += "@"
+            text += value
+        }
+        return text
+    }
+
+    /// Each part is hashed behind its length, so no text can move from one part to the next.
+    private static func add(_ part: String, to hasher: inout NIST.FIPS.`180`.SHA256.Hasher) {
+        hasher.update(String(part.utf8.count).utf8Span.span.bytes)
+        hasher.update(":".utf8Span.span.bytes)
+        hasher.update(part.utf8Span.span.bytes)
     }
 }
