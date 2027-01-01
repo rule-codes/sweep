@@ -63,6 +63,13 @@ import Testing
         #expect(among.outside == ["stack/gone"])
     }
 
+    @Test func `what is not one owner and one name is no dependency and stays outside`() {
+        let named: Set = ["app", "stack/", "/base", "stack/base/more", "stack/base"]
+        let node = Sweep.Node(name: "app", content: "a", manifests: .init(named: named, tested: []), organizations: ["Stack"])
+        #expect(node.dependencies == ["base"])
+        #expect(node.among(["app", "base", "more"], organizations: ["Stack"]).outside == ["/base", "app", "stack/", "stack/base/more"])
+    }
+
     @Test func `of two names that differ in capitals alone, the first in order is taken`() {
         let node = Sweep.Node(content: "a", dependencies: ["base"], nested: ["base"], outside: []).among(["base", "Base"], organizations: ["stack"])
         #expect(node.dependencies == ["Base"])

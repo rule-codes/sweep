@@ -1,3 +1,5 @@
+import Git
+import Git_Hosting
 import Product_Macro
 
 extension Sweep {
@@ -17,8 +19,8 @@ extension Sweep.Node {
             var names: [String] = []
             names.reserveCapacity(repositories.count)
             for repository in repositories {
-                guard let parts = Sweep.Manifests.parts(of: repository[...]), Self.holds(organizations, parts.owner), parts.name != own else { continue }
-                names.append(String(parts.name))
+                guard let repository = Git.Repository(repository), Self.holds(organizations, repository.owner), repository.name != own else { continue }
+                names.append(repository.name)
             }
             names.sortDistinct()
             return names
@@ -49,14 +51,14 @@ extension Sweep.Node {
         }
         var left: [String] = []
         left.reserveCapacity(outside.count)
-        for repository in outside {
-            if let parts = Sweep.Manifests.parts(of: repository[...]), Self.holds(organizations, parts.owner), spelled[String(parts.name)] != nil { continue }
-            left.append(repository)
+        for address in outside {
+            if let repository = Git.Repository(address), Self.holds(organizations, repository.owner), spelled[repository.name] != nil { continue }
+            left.append(address)
         }
         return .init(content: content, dependencies: held(dependencies), nested: held(nested), outside: left)
     }
 
-    private static func holds(_ organizations: [String], _ owner: Substring) -> Bool {
-        organizations.contains { $0.lowercased() == owner }
+    private static func holds(_ organizations: [String], _ owner: Git.Hosting.Owner) -> Bool {
+        organizations.contains { $0.lowercased() == owner.name }
     }
 }

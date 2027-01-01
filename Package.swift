@@ -35,6 +35,7 @@ let package = Package(
                 .product(name: "Coder Macros", package: "coder"),
                 .product(name: "Either", package: "either"),
                 .product(name: "Git", package: "git"),
+                .product(name: "Git Hosting", package: "git"),
                 .product(name: "Git JSON", package: "git"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "JSON Macros", package: "json"),

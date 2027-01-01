@@ -1,3 +1,5 @@
+import Git
+import Git_Hosting
 import Product_Macro
 
 extension Sweep {
@@ -23,14 +25,6 @@ extension Sweep.Manifests {
         return repositories
     }
 
-    static func parts(of repository: Substring) -> (owner: Substring, name: Substring)? {
-        guard let slash = repository.utf8.firstIndex(of: UInt8(ascii: "/")) else { return nil }
-        let owner = repository[..<slash]
-        let name = repository[slash...].dropFirst()
-        guard !owner.isEmpty, !name.isEmpty, !name.utf8.contains(UInt8(ascii: "/")) else { return nil }
-        return (owner, name)
-    }
-
     static func rest(after prefix: String, in text: Substring) -> Substring? {
         var rest = text.utf8
         while !rest.isEmpty {
@@ -49,7 +43,7 @@ extension Sweep.Manifests {
             unread = unread[end...].dropFirst()
             guard let path = rest(after: "github.com/", in: address) ?? rest(after: "github.com:", in: address) else { continue }
             let repository = path.hasSuffix(".git") ? path.dropLast(4) : path
-            guard parts(of: repository) != nil, !repository.contains(where: { $0.isWhitespace }) else { continue }
+            guard Git.Repository(repository) != nil, !repository.contains(where: { $0.isWhitespace }) else { continue }
             repositories.insert(String(repository))
         }
     }
