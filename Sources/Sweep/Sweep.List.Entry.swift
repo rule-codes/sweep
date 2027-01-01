@@ -1,4 +1,5 @@
 public import Git
+public import Git_Hosting
 public import JSON
 import Product_Macro
 public import Version
@@ -34,7 +35,9 @@ extension Sweep.List.Entry {
         )
     }
 
-    public var repository: String { name.contains("/") ? name : "\(Sweep.Release.measured.organization)/\(name)" }
+    public var repository: Git.Repository {
+        Git.Repository(name) ?? Git.Repository(owner: Git.Hosting.Owner(name: Sweep.Release.measured.organization), name: name)
+    }
 
     var key: String {
         guard role != .package, let slash = name.firstIndex(of: "/") else { return name.lowercased() }

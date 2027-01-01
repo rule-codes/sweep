@@ -53,6 +53,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Either", package: "either"),
                 .product(name: "Git", package: "git"),
+                .product(name: "Git Hosting", package: "git"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "NIST FIPS 180", package: "nist-fips-180"),
                 .product(name: "Version", package: "version"),

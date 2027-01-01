@@ -1,4 +1,5 @@
 import Git
+import Git_Hosting
 import JSON
 import NIST_FIPS_180
 import Sweep
@@ -22,7 +23,7 @@ import Version
     @Test func `a list is read and written as the same text`() throws {
         let list = try Self.list(Self.text)
         #expect(list.text == Self.text)
-        #expect(list.repositories.map(\.repository) == ["rule-codes/byte", "rule-interfaces/stripe-api"])
+        #expect(list.repositories.map(\.repository) == [Git.Repository("rule-codes/byte"), Git.Repository("rule-interfaces/stripe-api")])
         #expect(list.packages.map(\.name) == ["swiftlang/swift-syntax"])
         #expect(list.entries.first?.version == Version.Semantic(major: 0, minor: 1, patch: 0))
     }
