@@ -8,6 +8,7 @@ extension Sweep.Record {
         case hops
         case hidden
         case secrets
+        case `break`
         case readme
         case interface
         case coverage
