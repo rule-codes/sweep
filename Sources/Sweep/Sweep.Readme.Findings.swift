@@ -10,7 +10,6 @@ extension Sweep.Readme {
     public struct Findings: Hashable, Sendable {
         @Named("README-GENERATED") public var generated: Cardinal
         @Named("README-INTERFACE-STALE") public var stale: Cardinal
-        @Named("README-NOTICE") public var notice: Cardinal
     }
 }
 

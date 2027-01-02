@@ -101,7 +101,7 @@ import Testing
             )
         ],
         secrets: [check(.red, "1 step depends on a secret")],
-        readme: [.init(check: check(.red, "README-NOTICE 1"), findings: .init(generated: 0, stale: 0, notice: 1))],
+        readme: [.init(check: check(.red, "README-GENERATED 1"), findings: .init(generated: 1, stale: 0))],
         interface: [check(.green, "41 symbols")],
         coverage: [check(.red, "3 of 40")],
         conformances: [check(.empty, "no public value type")],
@@ -134,7 +134,7 @@ import Testing
         + #","hidden":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"4 of 9","key":"k","functions":9,"hidden":4,"unknown":1,"clean":4"#
         + #","task local":1,"global":2,"clock":1,"random":0,"environment":0,"files":0,"network":0,"processes":0,"entries":[{"function":"A.now()","sources":["clock"],"lines":["Sources/A.swift:4"]}]}]"#
         + #","secrets":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 step depends on a secret"}]"#
-        + #","readme":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"README-NOTICE 1","README-GENERATED":0,"README-INTERFACE-STALE":0,"README-NOTICE":1}]"#
+        + #","readme":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"README-GENERATED 1","README-GENERATED":1,"README-INTERFACE-STALE":0,"README-NOTICE":0}]"#
         + #","interface":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"41 symbols"}],"coverage":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"3 of 40"}]"#
         + #","conformances":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"empty","detail":"no public value type"}]"#
         + #","laws":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 of 2 protocols have no law function"}]"#
@@ -145,7 +145,7 @@ import Testing
 
     static func read(_ text: String) throws(JSON.Error) -> [Sweep.Record.Line] {
         var lines: [Sweep.Record.Line] = []
-        let bytes = text.utf8.map { Byte($0) }
+        let bytes = [Byte](utf8: text)
         do throws(Sweep.Record.Failure<Never>) {
             try Sweep.Record.read(bytes.span) { (line: Sweep.Record.Line) throws(Never) in lines.append(line) }
         } catch {
@@ -187,13 +187,20 @@ import Testing
     }
 
     @Test(arguments: [
-        "source_status", "unmeasured_tools", "cause", "verdict", "small bytes", "switches", "task local", "sources", "README-NOTICE", "entries", "lines",
+        "source_status", "unmeasured_tools", "cause", "verdict", "small bytes", "switches", "task local", "sources", "README-INTERFACE-STALE", "entries", "lines",
         "described", "metric", "commit", "conformances", "key",
     ])
     func `a document that lacks a key is refused with the key's name`(_ key: String) throws {
         let renamed = Self.text.split(separator: "\"\(key)\":", maxSplits: .max, omittingEmptySubsequences: false).joined(separator: "\"other\":")
         let error = try #require(throws: JSON.Error.self) { try Self.read(renamed) }
         #expect(error.cause == .missingKey(key))
+    }
+
+    @Test(arguments: ["", #","README-NOTICE":1"#])
+    func `a readme line is read without the key README-NOTICE and with any count in it`(_ notice: String) throws {
+        let text = Self.text.replacing(#","README-NOTICE":0"#, with: notice)
+        #expect(text != Self.text)
+        #expect(try Self.read(text) == Self.read(Self.text))
     }
 
     @Test(arguments: [(Sweep.Record.Section.secrets, Self.record.secrets[0]), (.laws, Self.record.laws[0]), (.standard, Self.record.standard[0])])
@@ -251,7 +258,7 @@ import Testing
 
     @Test(arguments: [0, 1, 2, 5, 15])
     func `the reader stops at the first line that its caller refuses`(_ kept: Int) throws {
-        let bytes = Self.text.utf8.map { Byte($0) }
+        let bytes = [Byte](utf8: Self.text)
         var lines: [Sweep.Record.Line] = []
         let failure = #expect(throws: Sweep.Record.Failure<Refusal>.self) {
             try Sweep.Record.read(bytes.span) { (line: Sweep.Record.Line) throws(Refusal) in

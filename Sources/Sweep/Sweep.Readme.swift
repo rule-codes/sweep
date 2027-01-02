@@ -17,7 +17,10 @@ extension Sweep.Readme: JSON.Coded {
                 let check = try Sweep.Check(json: line)
                 return Self(check: check, findings: check.state == .notrun ? nil : try Findings(json: line))
             },
-            from: { readme throws(JSON.Error) in try .merged([readme.check.json, readme.findings?.json]) }
+            from: { readme throws(JSON.Error) in
+                let refused: JSON? = readme.findings.map { _ in .object([("README-NOTICE", .number(0))]) }
+                return try .merged([readme.check.json, readme.findings?.json, refused])
+            }
         )
     }
 }
