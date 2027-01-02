@@ -16,6 +16,8 @@ extension Sweep {
         public var hidden: [Hidden] = []
         public var secrets: [Check] = []
         public var `break`: [Check] = []
+        public var traps: [Check] = []
+        public var waivers: [Check] = []
         public var readme: [Readme] = []
         public var interface: [Check] = []
         public var coverage: [Check] = []
@@ -56,6 +58,8 @@ extension Sweep.Record {
         case .hidden: try hidden.json
         case .secrets: try secrets.json
         case .break: try `break`.json
+        case .traps: try traps.json
+        case .waivers: try waivers.json
         case .readme: try readme.json
         case .interface: try interface.json
         case .coverage: try coverage.json

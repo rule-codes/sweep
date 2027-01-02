@@ -91,4 +91,33 @@ import Testing
         #expect(subject.beneath == ["base": "b", "middle": "m"])
         #expect(subject.outside == ["x/b", "x/m"])
     }
+
+    @Test func `a subject rests on the reasons of its own package and of those beneath it, and on no other's`() throws {
+        let subject = try #require(Sweep.Subject("app", in: Self.packages))
+        let below = try #require(subject.beneath.keys.min())
+        let bare = subject.resting(on: [:], of: "app")
+        #expect(bare == subject)
+        #expect(subject.resting(on: ["elsewhere": "1"], of: "app") == subject)
+        let first = subject.resting(on: [below: "1"], of: "app")
+        #expect(first != subject)
+        #expect(subject.resting(on: [below: "2"], of: "app") != first)
+        #expect(subject.resting(on: ["app": "1"], of: "app") != subject)
+        #expect(first.content == subject.content)
+        #expect(first.outside == subject.outside)
+    }
+
+    @Test func `a subject alone holds its own content and nothing beneath it`() throws {
+        let subject = try #require(Sweep.Subject("app", in: Self.packages))
+        #expect(subject.alone.content == subject.content)
+        #expect(subject.alone.beneath.isEmpty)
+        #expect(subject.alone.outside.isEmpty)
+    }
+
+    @Test func `the digest of reasons follows their places and code, and not their order`() {
+        let (first, second) = (Sweep.Reason(place: "a", code: "1"), Sweep.Reason(place: "b", code: "2"))
+        #expect(Sweep.Reason.digest(of: []) == nil)
+        #expect(Sweep.Reason.digest(of: [first, second, first]) == Sweep.Reason.digest(of: [second, first]))
+        #expect(Sweep.Reason.digest(of: [first]) != Sweep.Reason.digest(of: [second]))
+        #expect(Sweep.Reason.digest(of: [first]) != Sweep.Reason.digest(of: [.init(place: "a", code: "2")]))
+    }
 }

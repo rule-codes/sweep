@@ -9,6 +9,8 @@ extension Sweep.Record {
         case hidden
         case secrets
         case `break`
+        case traps
+        case waivers
         case readme
         case interface
         case coverage

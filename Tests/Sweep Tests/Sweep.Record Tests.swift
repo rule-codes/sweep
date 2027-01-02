@@ -102,6 +102,8 @@ import Testing
         ],
         secrets: [check(.red, "1 step depends on a secret")],
         break: [check(.red, "1 of 9 changes is noticed by no test: Sources/A.swift:4")],
+        traps: [check(.red, "1 of 4 places left: Sources/A.swift:4")],
+        waivers: [check(.green, "2 places, 2 with a reason")],
         readme: [.init(check: check(.red, "README-NOTICE 1"), findings: .init(generated: 0, stale: 0, notice: 1))],
         interface: [check(.green, "41 symbols")],
         coverage: [check(.red, "3 of 40")],
@@ -136,6 +138,8 @@ import Testing
         + #","task local":1,"global":2,"clock":1,"random":0,"environment":0,"files":0,"network":0,"processes":0,"entries":[{"function":"A.now()","sources":["clock"],"lines":["Sources/A.swift:4"]}]}]"#
         + #","secrets":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 step depends on a secret"}]"#
         + #","break":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 of 9 changes is noticed by no test: Sources/A.swift:4"}]"#
+        + #","traps":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"1 of 4 places left: Sources/A.swift:4"}]"#
+        + #","waivers":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"2 places, 2 with a reason"}]"#
         + #","readme":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"README-NOTICE 1","README-GENERATED":0,"README-INTERFACE-STALE":0,"README-NOTICE":1}]"#
         + #","interface":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"green","detail":"41 symbols"}],"coverage":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"red","detail":"3 of 40"}]"#
         + #","conformances":[{"name":"alpha","owner":"stack","sha":"000000000000000000000000000000000000000a","state":"empty","detail":"no public value type"}]"#
@@ -168,6 +172,7 @@ import Testing
         lines += record.allocations.map(Sweep.Record.Line.allocations) + record.validate.map { .check(.validate, $0) }
         lines += record.hops.map(Sweep.Record.Line.hops) + record.hidden.map(Sweep.Record.Line.hidden)
         lines += record.secrets.map { .check(.secrets, $0) } + record.break.map { .check(.break, $0) }
+        lines += record.traps.map { .check(.traps, $0) } + record.waivers.map { .check(.waivers, $0) }
         lines += record.readme.map { .check(.readme, $0.check) } + record.interface.map { .check(.interface, $0) }
         lines += record.coverage.map { .check(.coverage, $0) } + record.conformances.map { .check(.conformances, $0) }
         lines += record.laws.map { .check(.laws, $0) } + record.standard.map { .check(.standard, $0) }
@@ -198,7 +203,10 @@ import Testing
         #expect(error.cause == .missingKey(key))
     }
 
-    @Test(arguments: [(Sweep.Record.Section.secrets, Self.record.secrets[0]), (.break, Self.record.break[0]), (.laws, Self.record.laws[0]), (.standard, Self.record.standard[0])])
+    @Test(arguments: [
+        (Sweep.Record.Section.secrets, Self.record.secrets[0]), (.break, Self.record.break[0]), (.traps, Self.record.traps[0]), (.waivers, Self.record.waivers[0]),
+        (.laws, Self.record.laws[0]), (.standard, Self.record.standard[0]),
+    ])
     func `a record written before a check was measured is read, without a line of it`(_ section: Sweep.Record.Section, _ check: Sweep.Check) throws {
         let before = Self.text.replacing("\"\(section)\":", with: "\"other\":")
         #expect(before != Self.text)
